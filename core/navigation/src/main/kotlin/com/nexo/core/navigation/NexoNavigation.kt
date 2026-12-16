@@ -1,0 +1,32 @@
+package com.nexo.core.navigation
+
+/**
+ * Destinos de la aplicación base. Las rutas son estables y se usan como claves de navegación;
+ * las features no conocen este tipo (el módulo `:app` conecta cada destino con su pantalla).
+ */
+enum class NexoDestination(val route: String) {
+    HOME("home"),
+    MODULES("modules"),
+    SETTINGS("settings"),
+    DIAGNOSTICS("diagnostics"),
+    ;
+
+    companion object {
+        val START: NexoDestination = HOME
+
+        fun fromRoute(route: String?): NexoDestination? =
+            entries.firstOrNull { it.route == route }
+    }
+}
+
+/**
+ * Abstracción mínima de navegación para el contenedor de la aplicación. La implementación real
+ * (en `:app`) envuelve a `NavHostController`; así el núcleo y las features no dependen de
+ * bibliotecas de navegación concretas.
+ */
+interface NexoNavigator {
+    fun navigateTo(destination: NexoDestination)
+
+    /** Vuelve atrás si hay historial. Devuelve `false` si ya se estaba en el inicio. */
+    fun navigateBack(): Boolean
+}

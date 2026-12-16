@@ -1,0 +1,108 @@
+# Hoja de ruta propuesta
+
+La fase 1 deja una base estable. Las siguientes fases se proponen en orden de dependencia: primero
+la distribución y la verificación, después los módulos reales y la comunicación, y al final los
+servicios y el agente.
+
+## Fase 1 — Base modular (completada)
+
+- Arquitectura multi-módulo con contratos versionados.
+- Registro y gestor de módulos con ciclo de vida y aislamiento de fallos.
+- Persistencia DataStore, ajustes, conectividad y diagnóstico.
+- Cuatro pantallas Wear OS y navegación.
+- Contratos de actualizaciones y comunicación.
+- APK debug instalable, pruebas unitarias y lint sin errores.
+
+## Fase 2 — Instalación real y distribución privada
+
+1. **Validación en hardware**: reloj Samsung Galaxy Watch 6 Classic (Wear OS 6 / One UI 8 Watch).
+   Instalar por ADB, revisar pantalla circular, gestos, batería y arranque.
+2. **Firma de release**: keystore propio fuera del repositorio, variables de entorno y verificación
+   de la firma del APK.
+3. **CI**: compilar, ejecutar pruebas y lint en cada cambio; publicar artefactos en un repositorio
+   privado de GitHub con control de versiones.
+4. **Pruebas instrumentadas** mínimas: navegación entre las cuatro pantallas y estados vacíos.
+5. **Mejoras de base**: aplicar la preferencia de háptica, persistir el registro de diagnóstico
+   (opcional y acotado), extraer cadenas a recursos, revisar accesibilidad.
+
+Criterio de salida: APK de release firmado, instalado y validado en el reloj; CI en verde.
+
+## Fase 3 — Sistema de actualizaciones
+
+Implementar los contratos de `:core:update`:
+
+1. `UpdateChecker` y una fuente de metadatos firmada (versión, notas, checksum, tamaño, firma).
+2. `PackageVerifier` real: SHA-256, tamaño, certificado del firmante, `minSdk`, API de módulos y
+   versión estrictamente mayor.
+3. `UpdateInstaller` transaccional: descarga a área temporal, `stage`, `commit` y rollback; nunca
+   dejar una instalación a medias.
+4. Relevo por teléfono como fuente prioritaria y descarga directa desde el reloj como alternativa.
+5. Flujo de UI: comprobar, mostrar notas, descargar, verificar, instalar y conservar la versión
+   anterior si falla.
+6. Modo desarrollo por ADB documentado y separado del canal estable.
+
+Criterio de salida: actualización completa verificada de extremo a extremo, incluida una prueba de
+fallo con rollback y versión anterior operativa.
+
+## Fase 4 — Módulos reales y catálogo
+
+1. Empaquetar los primeros módulos internos (por ejemplo, temporizador, recordatorios o salud)
+   usando `NexoModule`.
+2. Definir el formato de paquete de módulo y su verificación de firma.
+3. Catálogo remoto firmado (`ModuleCatalog`) con versión, compatibilidad y dependencias.
+4. Instalación/desinstalación de módulos integrada con el sistema de actualizaciones.
+5. Aislamiento más fuerte si el modelo de amenaza lo exige (proceso separado o sandbox adicional).
+
+Criterio de salida: al menos un módulo instalable, actualizable y desinstalable sin tocar el núcleo.
+
+## Fase 5 — Comunicación y app de teléfono
+
+1. Implementar `WearDataLayerPort` con la Data Layer de Wear OS (mensajes y activos).
+2. App Android de teléfono: emparejamiento, estado, relevo de actualizaciones y configuración.
+3. Protocolo versionado (`MessageEnvelope`), reintentos, acuses y límites de tamaño.
+4. Sincronización básica reloj ↔ teléfono (ajustes y estado, no datos sensibles).
+
+Criterio de salida: el teléfono puede actuar como relevo de actualizaciones y sincronizar ajustes
+con el reloj sin conexión directa a Internet.
+
+## Fase 6 — Web de escritorio y nube
+
+1. App web de escritorio para gestionar dispositivos, módulos y actualizaciones.
+2. `CloudSyncPort` con autenticación, cifrado en tránsito y resolución de conflictos.
+3. Panel de estado y diagnóstico remoto (solo datos saneados).
+4. Distribución privada desde GitHub con artefactos firmados.
+
+Criterio de salida: un usuario puede gestionar su reloj desde la web sin exponer datos sensibles.
+
+## Fase 7 — Servicios externos y agente de IA
+
+1. `ExternalServicePort` con allowlist de endpoints, timeouts y validación de respuestas.
+2. Catálogo de servicios y permisos por módulo.
+3. Agente de IA: interfaz de intenciones, confirmaciones explícitas y límites de acciones.
+4. Registro de auditoría local de acciones sensibles.
+
+Criterio de salida: integraciones externas opcionales, desactivables y sin acceso a datos fuera de
+lo autorizado.
+
+## Prioridades inmediatas (siguiente iteración)
+
+| Prioridad | Tarea | Motivo |
+| --- | --- | --- |
+| Alta | Instalar y validar en el Galaxy Watch 6 Classic | Cierra la única validación pendiente de la fase 1 |
+| Alta | Firma de release + CI | Permite distribuir y evita regresiones |
+| Alta | Pruebas instrumentadas de navegación y estados vacíos | Cubre lo que las pruebas unitarias no alcanzan |
+| Media | Aplicar la preferencia de háptica y extraer cadenas | Pule la experiencia y prepara localización |
+| Media | Persistencia opcional del registro de diagnóstico | Facilita soporte en campo |
+| Media | Diseño del formato de paquete de módulo y su firma | Desbloquea la fase 3/4 |
+| Baja | Splits por ABI / minificación en release | Reduce el tamaño del APK |
+
+## Riesgos y mitigaciones
+
+| Riesgo | Mitigación |
+| --- | --- |
+| Wear Compose 1.7.x exige SDK 37 | Actualizar AGP 9.x + SDK 37 en bloque y repetir pruebas |
+| Instalación dinámica de módulos introduce superficie de ataque | Solo paquetes firmados y verificados; sin ejecución arbitraria |
+| Actualización fallida deja el reloj inservible | `stage/commit/rollback` y verificación previa obligatoria |
+| Reloj sin conexión | La app base funciona offline; actualizaciones se difieren |
+| Datos sensibles en el futuro | Cifrado de DataStore, minimización y auditoría antes de guardarlos |
+| Fragmentación de Wear OS | `minSdk 33` y pruebas en el dispositivo objetivo; degradación elegante |

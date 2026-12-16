@@ -1,0 +1,29 @@
+# Gradle / build
+.gradle/
+.kotlin/
+build/
+**/build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+
+# Android
+captures/
+*.apk
+!dist/*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Firma y secretos locales (nunca subir al repositorio)
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+.env
