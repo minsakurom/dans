@@ -31,7 +31,7 @@ include(":core:update")
 include(":core:communication")
 
 // Funcionalidades (features) de la aplicación base.
-include(":feature:home")
 include(":feature:modules")
+include(":feature:options")
 include(":feature:settings")
 include(":feature:diagnostics")

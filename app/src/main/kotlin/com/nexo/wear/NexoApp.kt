@@ -1,28 +1,53 @@
 package com.nexo.wear
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import com.nexo.core.designsystem.components.NexoMonogram
 import com.nexo.core.designsystem.theme.NexoTheme
 import com.nexo.core.navigation.NexoDestination
 import com.nexo.core.navigation.NexoNavigator
 import com.nexo.wear.feature.diagnostics.DiagnosticsRoute
 import com.nexo.wear.feature.diagnostics.DiagnosticsViewModel
-import com.nexo.wear.feature.home.HomeRoute
-import com.nexo.wear.feature.home.HomeViewModel
 import com.nexo.wear.feature.modules.ModulesRoute
 import com.nexo.wear.feature.modules.ModulesViewModel
+import com.nexo.wear.feature.options.AboutRoute
+import com.nexo.wear.feature.options.AppInfoViewModel
+import com.nexo.wear.feature.options.OptionsScreen
+import com.nexo.wear.feature.options.UpdatesRoute
 import com.nexo.wear.feature.settings.SettingsRoute
 import com.nexo.wear.feature.settings.SettingsViewModel
+import kotlinx.coroutines.delay
+
+/** Duración del splash de marca antes de mostrar la portada. */
+private const val SPLASH_DURATION_MS = 900L
 
 /**
- * Raíz de la interfaz: tema, scaffold de Wear y grafo de navegación.
+ * Raíz de la interfaz: tema, splash de marca y grafo de navegación.
  *
  * Cada destino obtiene su ViewModel con una fábrica explícita que recibe solo los contratos que
  * necesita. Las features no conocen el contenedor ni el `NavController`.
@@ -30,72 +55,124 @@ import com.nexo.wear.feature.settings.SettingsViewModel
 @Composable
 fun NexoApp(container: NexoContainer) {
     NexoTheme {
+        var showSplash by rememberSaveable { mutableStateOf(true) }
+        LaunchedEffect(Unit) {
+            if (showSplash) {
+                delay(SPLASH_DURATION_MS)
+                showSplash = false
+            }
+        }
         AppScaffold {
-            val navController = rememberSwipeDismissableNavController()
-            val navigator: NexoNavigator = remember(navController) {
-                object : NexoNavigator {
-                    override fun navigateTo(destination: NexoDestination) {
-                        if (destination == NexoDestination.HOME) {
-                            navController.popBackStack(NexoDestination.HOME.route, inclusive = false)
-                        } else {
-                            navController.navigate(destination.route)
-                        }
-                    }
+            Crossfade(targetState = showSplash) { splash ->
+                if (splash) {
+                    NexoSplash()
+                } else {
+                    NexoNavHost(container)
+                }
+            }
+        }
+    }
+}
 
-                    override fun navigateBack(): Boolean = navController.popBackStack()
+/** Splash de marca: solo el monograma "N" y el nombre, sin textos de estado. */
+@Composable
+private fun NexoSplash() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            NexoMonogram(modifier = Modifier.size(68.dp))
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "NEXO",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                letterSpacing = 5.sp,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NexoNavHost(container: NexoContainer) {
+    val navController = rememberSwipeDismissableNavController()
+    val navigator: NexoNavigator = remember(navController) {
+        object : NexoNavigator {
+            override fun navigateTo(destination: NexoDestination) {
+                if (destination == NexoDestination.START) {
+                    navController.popBackStack(NexoDestination.START.route, inclusive = false)
+                } else {
+                    navController.navigate(destination.route)
                 }
             }
 
-            SwipeDismissableNavHost(
-                navController = navController,
-                startDestination = NexoDestination.START.route,
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                composable(NexoDestination.HOME.route) {
-                    val viewModel: HomeViewModel = viewModel(
-                        factory = HomeViewModel.factory(
-                            moduleManager = container.moduleManager,
-                            diagnosticsService = container.diagnosticsService,
-                        ),
-                    )
-                    HomeRoute(
-                        viewModel = viewModel,
-                        onOpenModules = { navigator.navigateTo(NexoDestination.MODULES) },
-                        onOpenSettings = { navigator.navigateTo(NexoDestination.SETTINGS) },
-                        onOpenDiagnostics = { navigator.navigateTo(NexoDestination.DIAGNOSTICS) },
-                    )
-                }
+            override fun navigateBack(): Boolean = navController.popBackStack()
+        }
+    }
 
-                composable(NexoDestination.MODULES.route) {
-                    val viewModel: ModulesViewModel = viewModel(
-                        factory = ModulesViewModel.factory(
-                            moduleManager = container.moduleManager,
-                            moduleCatalog = container.moduleCatalog,
-                        ),
-                    )
-                    ModulesRoute(viewModel = viewModel)
-                }
+    SwipeDismissableNavHost(
+        navController = navController,
+        startDestination = NexoDestination.START.route,
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        composable(NexoDestination.MODULES.route) {
+            val viewModel: ModulesViewModel = viewModel(
+                factory = ModulesViewModel.factory(
+                    moduleManager = container.moduleManager,
+                    moduleCatalog = container.moduleCatalog,
+                ),
+            )
+            ModulesRoute(
+                viewModel = viewModel,
+                onOpenOptions = { navigator.navigateTo(NexoDestination.OPTIONS) },
+            )
+        }
 
-                composable(NexoDestination.SETTINGS.route) {
-                    val viewModel: SettingsViewModel = viewModel(
-                        factory = SettingsViewModel.factory(
-                            settingsRepository = container.settingsRepository,
-                            connectivityMonitor = container.connectivityMonitor,
-                            appInfoProvider = container.appInfoProvider,
-                        ),
-                    )
-                    SettingsRoute(viewModel = viewModel)
-                }
+        composable(NexoDestination.OPTIONS.route) {
+            OptionsScreen(
+                onOpenSettings = { navigator.navigateTo(NexoDestination.SETTINGS) },
+                onOpenDiagnostics = { navigator.navigateTo(NexoDestination.DIAGNOSTICS) },
+                onOpenUpdates = { navigator.navigateTo(NexoDestination.UPDATES) },
+                onOpenAbout = { navigator.navigateTo(NexoDestination.ABOUT) },
+            )
+        }
 
-                composable(NexoDestination.DIAGNOSTICS.route) {
-                    val viewModel: DiagnosticsViewModel = viewModel(
-                        factory = DiagnosticsViewModel.factory(
-                            diagnosticsService = container.diagnosticsService,
-                        ),
-                    )
-                    DiagnosticsRoute(viewModel = viewModel)
-                }
-            }
+        composable(NexoDestination.SETTINGS.route) {
+            val viewModel: SettingsViewModel = viewModel(
+                factory = SettingsViewModel.factory(
+                    settingsRepository = container.settingsRepository,
+                    connectivityMonitor = container.connectivityMonitor,
+                    appInfoProvider = container.appInfoProvider,
+                ),
+            )
+            SettingsRoute(viewModel = viewModel)
+        }
+
+        composable(NexoDestination.DIAGNOSTICS.route) {
+            val viewModel: DiagnosticsViewModel = viewModel(
+                factory = DiagnosticsViewModel.factory(
+                    diagnosticsService = container.diagnosticsService,
+                ),
+            )
+            DiagnosticsRoute(viewModel = viewModel)
+        }
+
+        composable(NexoDestination.UPDATES.route) {
+            val viewModel: AppInfoViewModel = viewModel(
+                factory = AppInfoViewModel.factory(container.appInfoProvider),
+            )
+            UpdatesRoute(viewModel = viewModel)
+        }
+
+        composable(NexoDestination.ABOUT.route) {
+            val viewModel: AppInfoViewModel = viewModel(
+                factory = AppInfoViewModel.factory(container.appInfoProvider),
+            )
+            AboutRoute(viewModel = viewModel)
         }
     }
 }

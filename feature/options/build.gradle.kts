@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.nexo.wear.feature.home"
+    namespace = "com.nexo.wear.feature.options"
 }
 
 dependencies {

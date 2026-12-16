@@ -20,32 +20,32 @@
 
 ```text
 app
- ├── feature:home          ─┐
- ├── feature:modules        │
- ├── feature:settings       ├──> core:designsystem
- ├── feature:diagnostics   ─┘    core:contracts
+ ├─ feature:modules        ┐
+ ├─ feature:options        │
+ ├─ feature:settings       ├─> core:designsystem
+ ├─ feature:diagnostics    ┘        core:contracts
  │
- ├── core:kernel        (registro + gestor de módulos + registro de errores)
- ├── core:storage       (DataStore)
- ├── core:diagnostics   (proveedores Android + servicio de diagnóstico)
- ├── core:navigation    (destinos + abstracción de navegación)
- ├── core:update        (solo contratos, JVM)
- └── core:communication (solo contratos, JVM)
+ ├─ core:kernel        (registro + gestor de módulos + registro de errores)
+ ├─ core:storage       (DataStore)
+ ├─ core:diagnostics   (proveedores Android + servicio de diagnóstico)
+ ├─ core:navigation    (destinos + abstracción de navegación)
+ ├─ core:update        (solo contratos, JVM)
+ └─ core:communication (solo contratos, JVM)
 ```
 
 | Módulo | Tipo | Responsabilidad |
 | --- | --- | --- |
-| `:app` | APK Wear | Contenedor manual de dependencias, tema, `NavHost`, arranque del núcleo. |
+| `:app` | APK Wear | Contenedor manual de dependencias, splash de marca, tema, `NavHost`, arranque del núcleo. |
 | `:core:contracts` | JVM | Contratos y tipos puros: versiones, módulos, ajustes, conectividad, diagnóstico. Sin Android. |
 | `:core:update` | JVM | Contratos del sistema de actualizaciones (consulta, fuentes, verificación, instalación transaccional). |
 | `:core:communication` | JVM | Contratos de comunicación (Data Layer, nube, servicios externos, mensajes versionados). |
 | `:core:kernel` | AAR | `DefaultModuleRegistry`, `DefaultModuleManager`, `InMemoryErrorLog`, `EmptyModuleCatalog`. |
 | `:core:storage` | AAR | Fachada `NexoLocalStorage` + implementaciones DataStore. |
 | `:core:diagnostics` | AAR | `AndroidConnectivityMonitor`, `AndroidAppInfoProvider`, `DefaultDiagnosticsService`. |
-| `:core:designsystem` | AAR Compose | Tema oscuro de NEXO y componentes reutilizables (pantalla, cabecera, badges, filas, vacío). |
+| `:core:designsystem` | AAR Compose | Tema morado oscuro de NEXO y componentes reutilizables (pantalla con insets, filas, tarjetas, pie, vacío, monograma). |
 | `:core:navigation` | JVM | `NexoDestination` y `NexoNavigator` (sin dependencia de Navigation Compose). |
-| `:feature:home` | AAR Compose | Estado general y accesos. |
-| `:feature:modules` | AAR Compose | Lista de módulos instalados/disponibles y activación persistida. |
+| `:feature:modules` | AAR Compose | Portada: lista de módulos instalados/disponibles y activación persistida. |
+| `:feature:options` | AAR Compose | Hub de opciones, pantalla de Actualizaciones y Acerca de (con `AppInfoViewModel`). |
 | `:feature:settings` | AAR Compose | Información de app, conectividad y preferencias. |
 | `:feature:diagnostics` | AAR Compose | Fotografía de diagnóstico y refresco manual. |
 
@@ -87,14 +87,14 @@ Se usa **inyección manual** en `:app` (`NexoContainer`). No hay Hilt/Koin:
 ModuleEntry(descriptor, factory, origin)
         │
         ▼
-ModuleRegistry.register()  ── valida descriptor + compatibilidad, rechaza duplicados
+ModuleRegistry.register()  → valida descriptor + compatibilidad, rechaza duplicados
         │
         ▼
-ModuleManager.initialize()/refresh()  ── reconcilia registro ↔ instancias
+ModuleManager.initialize()/refresh()  → reconcilia registro ↔ instancias
         │
-        ├── ModuleEnablementStore (decisión del usuario)
-        ├── ModuleScopedStorageFactory (datos aislados)
-        └── ErrorReporter (fallos saneados)
+        ├─ ModuleEnablementStore (decisión del usuario)
+        ├─ ModuleScopedStorageFactory (datos aislados)
+        └─ ErrorReporter (fallos saneados)
 ```
 
 - El registro es la **única puerta de alta** de módulos. Un `id` duplicado nunca sobrescribe.
@@ -151,6 +151,7 @@ Decisiones:
 - Las claves de módulo se validan (identificador y longitud); los valores se limitan a 8 KiB y las
   claves a 64 caracteres.
 - `android:allowBackup="false"` y reglas de extracción vacías: los datos no salen del reloj.
+- La versión 1.1.0 no modifica claves, esquema ni contratos de almacenamiento.
 
 ## 7. Diagnóstico
 
@@ -171,14 +172,34 @@ línea, longitud máxima 240) y puede desactivarse desde Ajustes. No persiste en
 
 ## 8. Navegación y UI
 
-- `NexoDestination` define rutas estables (`home`, `modules`, `settings`, `diagnostics`).
+- **Splash de marca** gestionado en `:app` (`NexoApp`) antes del `NavHost`: monograma «N» y nombre
+  «NEXO» sobre fondo oscuro durante ~900 ms, con transición `Crossfade` a la portada. Sin textos de
+  verificación.
+- `NexoDestination` define rutas estables: `modules` (inicio), `options`, `settings`, `diagnostics`,
+  `updates` y `about`. La versión 1.0.0 usaba `home`, `modules`, `settings` y `diagnostics`; el
+  rediseño 1.1.0 traslada el inicio a `modules` y añade las pantallas del hub de opciones.
 - `:app` implementa `NexoNavigator` sobre `NavHostController`; las features reciben callbacks, no el
   `NavController`.
 - `SwipeDismissableNavHost` de Wear Compose aporta el gesto de descarte y la navegación circular.
-- `NexoScreen` centraliza `ScreenScaffold` + `ScalingLazyColumn` con auto-centrado, pensado para
-  pantallas redondas.
-- El tema (`NexoTheme`, `NexoPalette`) y los componentes viven en `:core:designsystem`; cambiar
-  colores, tipografía o formas no requiere tocar las pantallas.
+- `NexoScreen` (en `:core:designsystem`) es el contenedor común:
+  - aplica `WindowInsets.statusBars.union(WindowInsets(top = 22.dp))` para que el título nunca quede
+    bajo el reloj del sistema ni en el borde de la pantalla circular;
+  - mantiene el título fijo, fuera del área de desplazamiento;
+  - usa `ScalingLazyColumn` sin auto-centrado, con `initialCenterItemIndex = 0` para que el primer
+    elemento empiece arriba (no centrado en el segundo), padding lateral seguro de 16 dp y margen
+    inferior de 48 dp cuando no hay pie fijo, para que el último elemento quede dentro del círculo;
+  - admite un `footer` fijo al fondo (en la portada, el texto discreto «Más opciones») con margen
+    inferior seguro y altura táctil mínima de 48 dp.
+- **Portada = Módulos:** sin tarjetas de diagnóstico; solo título, lista de módulos y el acceso a
+  opciones. El estado vacío muestra el mensaje literal de producto.
+- **Opciones:** hub con Ajustes, Diagnóstico, Actualizaciones y Acerca de. Ninguna de esas pantallas
+  aparece en la portada.
+- **Tema:** `NexoTheme` / `NexoPalette` viven en `:core:designsystem`. Paleta morada/malva/violeta
+  sobre negros con matiz violeta (`#0B0712`), sin blanco puro ni fondos claros; acento lavanda
+  (`#CBA6FF`). El tema es oscuro fijo y se aplica a toda la app.
+- **Componentes reutilizables:** `NexoScreen`, `NexoSectionLabel`, `NexoStatusBadge`,
+  `NexoStatusTone`, `NexoCard`, `NexoDetailRow`, `NexoSwitchRow`, `NexoNavRow`, `NexoFooterLink`,
+  `NexoEmptyState` y `NexoMonogram`.
 - Las pantallas usan `collectAsStateWithLifecycle()` y estados inmutables.
 
 ## 9. Contratos futuros
@@ -192,6 +213,9 @@ versión) → `UpdateInstaller.stage/commit/rollback`. `InstallCommitResult.Fail
 
 También fija `PrivateDistributionRepository` para un repositorio privado (por ejemplo, GitHub
 Releases privado): artefactos versionados con checksum y tamaño, sin credenciales en el contrato.
+
+La pantalla **Actualizaciones** de `:feature:options` solo muestra la versión instalada, el canal y
+que la comprobación no está disponible; no simula búsquedas ni descargas.
 
 ### Comunicación (`:core:communication`)
 
@@ -216,6 +240,9 @@ con versión de protocolo, ruta validada y carga útil máxima de 256 KiB.
 | 10 | Versiones fijadas: AGP 8.13.2, Kotlin 2.2.21, compileSdk 36, Wear Compose 1.6.1 | Wear Compose 1.7.x exige compileSdk 37 y AGP 9.1; el SDK instalado es 36 | Actualizar en bloque cuando se adopte SDK 37 |
 | 11 | `NexoNavigator` como abstracción | Las features no dependen de Navigation Compose | Una capa mínima de adaptación en `:app` |
 | 12 | Textos de UI en español dentro de Kotlin; nombre de app en recursos | Entrega en español, sin infraestructura de traducción todavía | Localización futura requiere extraer cadenas |
+| 13 | Rediseño 1.1.0: portada de módulos, opciones aparte, splash y paleta morada | Prioridad a una portada limpia y a que el resto de la app quede a un toque discreto; identidad morada sobre AMOLED | `feature:home` se sustituye por `feature:options`; solo cambia presentación, no contratos |
+| 14 | Insets de barra de estado + margen seguro circular en `NexoScreen` | En 1.0.0 la cabecera quedaba bajo el reloj del sistema y se cortaban valores | Todas las pantallas pasan por el mismo contenedor con título fijo y pie opcional |
+| 15 | Pantalla de Actualizaciones informativa | El sistema de actualizaciones solo existe como contrato | Se comunica «No disponible» sin simular comprobaciones |
 
 ## 11. Seguridad y robustez
 
@@ -229,9 +256,10 @@ con versión de protocolo, ruta validada y carga útil máxima de 256 KiB.
 
 ## 12. Rendimiento
 
-- Sin sondeo ni temporizadores: solo `StateFlow` y refrescos explícitos.
+- Sin sondeo ni temporizadores: solo `StateFlow` y refrescos explícitos (el único retardo es el
+  splash de ~900 ms antes de mostrar la portada).
 - Listas de Wear con `ScalingLazyColumn` y claves estables.
 - Un único DataStore y escrituras puntuales; el diagnóstico no hace E/S en el constructor.
 - Registro de errores en memoria y acotado (50 entradas).
-- APK de depuración ~31 MB por incluir las cuatro ABI y la librería nativa de DataStore; un APK
+- APK de depuración ~31,7 MB por incluir las cuatro ABI y la librería nativa de DataStore; un APK
   release por ABI o con splits reduciría el tamaño.

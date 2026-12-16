@@ -22,8 +22,8 @@ class NexoAndroidApplicationConventionPlugin : Plugin<Project> {
                 defaultConfig {
                     minSdk = NEXO_MIN_SDK
                     targetSdk = NEXO_TARGET_SDK
-                    versionCode = 1
-                    versionName = "1.0.0"
+                    versionCode = 2
+                    versionName = "1.1.0"
                 }
 
                 compileOptions {

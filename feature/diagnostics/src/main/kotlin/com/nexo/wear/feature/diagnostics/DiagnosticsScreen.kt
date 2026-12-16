@@ -1,11 +1,9 @@
 package com.nexo.wear.feature.diagnostics
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -14,8 +12,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.material3.Button
-import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.nexo.core.contracts.diagnostics.DiagnosticItem
@@ -24,8 +20,9 @@ import com.nexo.core.contracts.diagnostics.DiagnosticsSnapshot
 import com.nexo.core.contracts.diagnostics.ErrorRecord
 import com.nexo.core.contracts.diagnostics.ServiceDiagnostic
 import com.nexo.core.contracts.diagnostics.ServiceState
+import com.nexo.core.designsystem.components.NexoCard
 import com.nexo.core.designsystem.components.NexoDetailRow
-import com.nexo.core.designsystem.components.NexoHeader
+import com.nexo.core.designsystem.components.NexoFooterLink
 import com.nexo.core.designsystem.components.NexoScreen
 import com.nexo.core.designsystem.components.NexoSectionLabel
 import com.nexo.core.designsystem.components.NexoStatusBadge
@@ -54,14 +51,10 @@ fun DiagnosticsScreen(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    NexoScreen(modifier = modifier) {
-        item {
-            NexoHeader("Diagnóstico")
-        }
-
+    NexoScreen(title = "Diagnóstico", modifier = modifier) {
         uiState.error?.let { message ->
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                NexoCard {
                     Text(
                         text = message,
                         style = MaterialTheme.typography.bodySmall,
@@ -76,10 +69,11 @@ fun DiagnosticsScreen(
         val snapshot = uiState.snapshot
         if (snapshot == null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                NexoCard {
                     Text(
                         text = "Recopilando estado…",
                         style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -125,7 +119,7 @@ fun DiagnosticsScreen(
         }
         if (snapshot.errors.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                NexoCard {
                     Text(
                         text = "Sin errores registrados.",
                         style = MaterialTheme.typography.bodySmall,
@@ -142,13 +136,10 @@ fun DiagnosticsScreen(
         }
 
         item {
-            Button(
+            NexoFooterLink(
+                text = if (uiState.refreshing) "Actualizando…" else "Actualizar diagnóstico",
                 onClick = onRefresh,
-                enabled = !uiState.refreshing,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(if (uiState.refreshing) "Actualizando…" else "Actualizar diagnóstico")
-            }
+            )
         }
     }
 }
@@ -168,29 +159,31 @@ private fun OverallCard(
         DiagnosticStatus.WARNING -> "Con avisos"
         DiagnosticStatus.ERROR -> "Con errores"
     }
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    NexoCard(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = "Estado general",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.width(6.dp))
             NexoStatusBadge(tone = tone, label = label)
-            Spacer(Modifier.height(6.dp))
-            NexoDetailRow(label = "Aplicación", value = snapshot.appInfo.versionName)
-            NexoDetailRow(label = "Núcleo", value = snapshot.appInfo.coreVersion.toString())
-            NexoDetailRow(
-                label = "Conectividad",
-                value = if (snapshot.connectivity.isConnected) "Conectado" else "Sin conexión",
-            )
-            NexoDetailRow(label = "Generado", value = formatTime(snapshot.generatedAtEpochMillis))
         }
+        Text(
+            text = "NEXO ${snapshot.appInfo.versionName} · Núcleo ${snapshot.appInfo.coreVersion}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = formatTime(snapshot.generatedAtEpochMillis),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -204,34 +197,29 @@ private fun DiagnosticItemCard(
         DiagnosticStatus.WARNING -> NexoStatusTone.WARNING to "Aviso"
         DiagnosticStatus.ERROR -> NexoStatusTone.ERROR to "Error"
     }
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    textAlign = TextAlign.Start,
-                    modifier = Modifier.weight(1f),
-                )
-                NexoStatusBadge(tone = tone, label = label)
-            }
-            Spacer(Modifier.height(4.dp))
+    NexoCard(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                text = item.summary,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = item.title,
+                style = MaterialTheme.typography.titleSmall,
                 textAlign = TextAlign.Start,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f),
             )
-            if (item.details.isNotEmpty()) {
-                Spacer(Modifier.height(6.dp))
-                item.details.forEach { detail ->
-                    NexoDetailRow(label = detail.label, value = detail.value)
-                }
-            }
+            Spacer(Modifier.width(6.dp))
+            NexoStatusBadge(tone = tone, label = label)
+        }
+        Text(
+            text = item.summary,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Start,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        item.details.forEach { detail ->
+            NexoDetailRow(label = detail.label, value = detail.value)
         }
     }
 }
@@ -247,29 +235,27 @@ private fun ServiceCard(
         ServiceState.UNAVAILABLE -> NexoStatusTone.NEUTRAL to "No disponible"
         ServiceState.PLANNED -> NexoStatusTone.INFO to "Planificado"
     }
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = service.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    textAlign = TextAlign.Start,
-                    modifier = Modifier.weight(1f),
-                )
-                NexoStatusBadge(tone = tone, label = label)
-            }
-            Spacer(Modifier.height(2.dp))
+    NexoCard(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                text = service.summary,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = service.name,
+                style = MaterialTheme.typography.titleSmall,
                 textAlign = TextAlign.Start,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f),
             )
+            Spacer(Modifier.width(6.dp))
+            NexoStatusBadge(tone = tone, label = label)
         }
+        Text(
+            text = service.summary,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Start,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -278,34 +264,31 @@ private fun ErrorCard(
     error: ErrorRecord,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = error.code,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Start,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = "${error.source} · ${formatTime(error.timestampEpochMillis)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.End,
-                )
-            }
-            Spacer(Modifier.height(2.dp))
+    NexoCard(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                text = error.message,
-                style = MaterialTheme.typography.bodySmall,
+                text = error.code,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Start,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "${error.source} · ${formatTime(error.timestampEpochMillis)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
             )
         }
+        Text(
+            text = error.message,
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Start,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

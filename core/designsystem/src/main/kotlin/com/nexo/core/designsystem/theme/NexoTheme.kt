@@ -6,54 +6,62 @@ import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 
 /**
- * Paleta de NEXO.
+ * Paleta de NEXO: identidad morada sobre fondos oscuros.
  *
- * Diseño sobrio y oscuro, pensado para pantallas circulares AMOLED: fondos casi negros, un acento
- * verde-azulado poco saturado y colores de estado suaves. El tema es un punto de personalización
- * aislado: cambiar estos valores (o sustituir [NexoTheme]) cambia toda la aplicación.
+ * Diseñada para pantallas circulares AMOLED: negros con matiz violeta, superficies malva muy
+ * oscuras y acentos lavanda. No se usa blanco puro en ningún texto ni fondo; el contraste se
+ * consigue con lavanda claro sobre superficies oscuras.
+ *
+ * El tema es un punto de personalización aislado: cambiar estos valores (o sustituir [NexoTheme])
+ * cambia toda la aplicación sin tocar las pantallas.
  */
 object NexoPalette {
-    val Primary = Color(0xFF8FD6C8)
-    val PrimaryDim = Color(0xFF63B3A5)
-    val PrimaryContainer = Color(0xFF1D4A43)
-    val OnPrimary = Color(0xFF0B3530)
-    val OnPrimaryContainer = Color(0xFFC5F2E9)
+    // Acento principal (lavanda).
+    val Primary = Color(0xFFCBA6FF)
+    val PrimaryDim = Color(0xFFA98BE0)
+    val PrimaryContainer = Color(0xFF3A2360)
+    val OnPrimary = Color(0xFF2B1347)
+    val OnPrimaryContainer = Color(0xFFEBDDFF)
 
-    val Secondary = Color(0xFFB4CBC5)
-    val SecondaryDim = Color(0xFF8FA8A2)
-    val SecondaryContainer = Color(0xFF2A403C)
-    val OnSecondary = Color(0xFF203531)
-    val OnSecondaryContainer = Color(0xFFD0E8E2)
+    // Secundario (malva).
+    val Secondary = Color(0xFFBFA8E0)
+    val SecondaryDim = Color(0xFF9F89C4)
+    val SecondaryContainer = Color(0xFF322647)
+    val OnSecondary = Color(0xFF2A1B3F)
+    val OnSecondaryContainer = Color(0xFFE9DFFB)
 
-    val Tertiary = Color(0xFFAEC6E8)
-    val TertiaryDim = Color(0xFF8DA8CC)
-    val TertiaryContainer = Color(0xFF23405E)
-    val OnTertiary = Color(0xFF16324F)
-    val OnTertiaryContainer = Color(0xFFD4E4FB)
+    // Terciario (violeta rosado).
+    val Tertiary = Color(0xFFE6B8F2)
+    val TertiaryDim = Color(0xFFC89BD6)
+    val TertiaryContainer = Color(0xFF4A2856)
+    val OnTertiary = Color(0xFF3A1547)
+    val OnTertiaryContainer = Color(0xFFF7DBFF)
 
-    val Background = Color(0xFF0C1113)
-    val OnBackground = Color(0xFFE2E7E5)
-    val SurfaceContainerLow = Color(0xFF12181A)
-    val SurfaceContainer = Color(0xFF1A2123)
-    val SurfaceContainerHigh = Color(0xFF232B2D)
-    val OnSurface = Color(0xFFE2E7E5)
-    val OnSurfaceVariant = Color(0xFFBFC9C6)
-    val Outline = Color(0xFF889390)
-    val OutlineVariant = Color(0xFF3D4745)
+    // Fondos y superficies (negro con matiz violeta, sin grises claros).
+    val Background = Color(0xFF0B0712)
+    val OnBackground = Color(0xFFEDE4FF)
+    val SurfaceContainerLow = Color(0xFF130D1E)
+    val SurfaceContainer = Color(0xFF1A1228)
+    val SurfaceContainerHigh = Color(0xFF251B38)
+    val OnSurface = Color(0xFFEDE4FF)
+    val OnSurfaceVariant = Color(0xFFC7B9E0)
+    val Outline = Color(0xFF8F7DAF)
+    val OutlineVariant = Color(0xFF3D2F56)
 
-    val Error = Color(0xFFF2B8B5)
-    val ErrorDim = Color(0xFFD99B98)
-    val ErrorContainer = Color(0xFF5C1F1D)
-    val OnError = Color(0xFF5F1412)
-    val OnErrorContainer = Color(0xFFFFDAD7)
+    // Errores (rosa apagado legible sobre morado oscuro).
+    val Error = Color(0xFFFFB4C0)
+    val ErrorDim = Color(0xFFE29AA8)
+    val ErrorContainer = Color(0xFF5C1F33)
+    val OnError = Color(0xFF3E0A1C)
+    val OnErrorContainer = Color(0xFFFFD9E0)
 
-    /** Colores semánticos de estado (fuera de la paleta M3). */
-    val StatusOk = Color(0xFF8FD6B0)
-    val StatusWarning = Color(0xFFE8CB86)
-    val StatusError = Color(0xFFF2B8B5)
+    // Semánticos de estado (fuera de la paleta M3).
+    val StatusOk = Color(0xFF9BE3C4)
+    val StatusWarning = Color(0xFFF0CE8E)
+    val StatusError = Color(0xFFFFB4C0)
 }
 
-/** Esquema de color oscuro de NEXO para Wear Material 3. */
+/** Esquema de color oscuro morado de NEXO para Wear Material 3. */
 val NexoDarkColorScheme: ColorScheme = ColorScheme(
     primary = NexoPalette.Primary,
     primaryDim = NexoPalette.PrimaryDim,

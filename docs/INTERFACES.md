@@ -406,7 +406,17 @@ UI.
 
 ```kotlin
 enum class NexoDestination(val route: String) {
-    HOME("home"), MODULES("modules"), SETTINGS("settings"), DIAGNOSTICS("diagnostics")
+    MODULES("modules"),       // inicio
+    OPTIONS("options"),
+    SETTINGS("settings"),
+    DIAGNOSTICS("diagnostics"),
+    UPDATES("updates"),
+    ABOUT("about");
+
+    companion object {
+        val START = MODULES
+        fun fromRoute(route: String?): NexoDestination?
+    }
 }
 
 interface NexoNavigator {
@@ -415,9 +425,13 @@ interface NexoNavigator {
 }
 ```
 
-Componentes de `:core:designsystem`: `NexoScreen`, `NexoHeader`, `NexoSectionLabel`,
-`NexoStatusBadge`, `NexoStatusTone`, `NexoDetailRow`, `NexoEmptyState`; tema en `NexoTheme` /
-`NexoPalette`.
+El rediseño 1.1.0 cambia el inicio a `modules` y añade `options`, `updates` y `about`; las rutas
+`modules`, `settings` y `diagnostics` se conservan. El splash vive en `:app` antes del `NavHost`.
+
+Componentes de `:core:designsystem`: `NexoScreen` (título fijo, insets de barra de estado y pie
+opcional), `NexoSectionLabel`, `NexoStatusBadge`, `NexoStatusTone`, `NexoCard`, `NexoDetailRow`,
+`NexoSwitchRow`, `NexoNavRow`, `NexoFooterLink`, `NexoEmptyState` y `NexoMonogram`; tema morado
+oscuro en `NexoTheme` / `NexoPalette` / `NexoDarkColorScheme`.
 
 ## 12. Compatibilidad y evolución
 

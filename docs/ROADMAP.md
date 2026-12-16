@@ -4,24 +4,41 @@ La fase 1 deja una base estable. Las siguientes fases se proponen en orden de de
 la distribución y la verificación, después los módulos reales y la comunicación, y al final los
 servicios y el agente.
 
-## Fase 1 — Base modular (completada)
+## Fase 1 - Base modular (completada)
 
 - Arquitectura multi-módulo con contratos versionados.
 - Registro y gestor de módulos con ciclo de vida y aislamiento de fallos.
 - Persistencia DataStore, ajustes, conectividad y diagnóstico.
-- Cuatro pantallas Wear OS y navegación.
+- Navegación y pantallas base de Wear OS.
 - Contratos de actualizaciones y comunicación.
 - APK debug instalable, pruebas unitarias y lint sin errores.
+- Base 1.0.0 instalada y validada en Galaxy Watch 6 Classic SM-R960.
 
-## Fase 2 — Instalación real y distribución privada
+## Fase 1.1 - Rediseño de interfaz (implementado; falta completar la validación visual final en reloj)
 
-1. **Validación en hardware**: reloj Samsung Galaxy Watch 6 Classic (Wear OS 6 / One UI 8 Watch).
-   Instalar por ADB, revisar pantalla circular, gestos, batería y arranque.
+- Splash de marca con monograma «N» y transición a la portada.
+- Portada = lista de módulos con «Más opciones» discreto al fondo.
+- Pantalla de opciones separada (Ajustes, Diagnóstico, Actualizaciones, Acerca de).
+- Paleta morada oscura, insets de barra de estado y padding circular seguro.
+- Pruebas de navegación, ViewModels y estado vacío; lint sin errores.
+- Una build previa de 1.1.0 se instaló y revisó parcialmente en el SM-R960 (splash, portada, estado
+  vacío, pie «Más opciones» y acceso a Opciones); esa revisión motivó la corrección del
+  desplazamiento inicial de Opciones y del padding circular.
+- Pendiente: reinstalar el APK final 1.1.0 en el reloj y revisar visualmente Opciones, Ajustes,
+  Diagnóstico, Actualizaciones, Acerca de, gestos, persistencia de preferencias, batería y
+  accesibilidad.
+
+## Fase 2 - Instalación real y distribución privada
+
+1. **Completar validación en hardware**: reinstalar la build final 1.1.0 en el Galaxy Watch 6
+   Classic (Wear OS 6 / One UI 8 Watch) y revisar pantalla circular, insets, splash, gestos,
+   batería y arranque en frío (la base 1.0.0 y la portada de una build previa de 1.1.0 ya se
+   validaron en ese dispositivo).
 2. **Firma de release**: keystore propio fuera del repositorio, variables de entorno y verificación
    de la firma del APK.
 3. **CI**: compilar, ejecutar pruebas y lint en cada cambio; publicar artefactos en un repositorio
    privado de GitHub con control de versiones.
-4. **Pruebas instrumentadas** mínimas: navegación entre las cuatro pantallas y estados vacíos.
+4. **Pruebas instrumentadas** mínimas: navegación entre las pantallas actuales y estados vacíos.
 5. **Mejoras de base**: aplicar la preferencia de háptica, persistir el registro de diagnóstico
    (opcional y acotado), extraer cadenas a recursos, revisar accesibilidad.
 
@@ -88,7 +105,7 @@ lo autorizado.
 
 | Prioridad | Tarea | Motivo |
 | --- | --- | --- |
-| Alta | Instalar y validar en el Galaxy Watch 6 Classic | Cierra la única validación pendiente de la fase 1 |
+| Alta | Reinstalar y completar la validación visual en el Galaxy Watch 6 Classic del rediseño 1.1.0 final | La build previa se revisó parcialmente en reloj; la corrección de scroll y padding de la build final aún no se validó en dispositivo |
 | Alta | Firma de release + CI | Permite distribuir y evita regresiones |
 | Alta | Pruebas instrumentadas de navegación y estados vacíos | Cubre lo que las pruebas unitarias no alcanzan |
 | Media | Aplicar la preferencia de háptica y extraer cadenas | Pule la experiencia y prepara localización |

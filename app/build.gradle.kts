@@ -40,8 +40,8 @@ dependencies {
     implementation(project(":core:update"))
     implementation(project(":core:communication"))
 
-    implementation(project(":feature:home"))
     implementation(project(":feature:modules"))
+    implementation(project(":feature:options"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:diagnostics"))
 
@@ -56,6 +56,7 @@ dependencies {
     implementation(libs.androidx.wear.compose.foundation)
     implementation(libs.androidx.wear.compose.navigation)
     implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.animation)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
