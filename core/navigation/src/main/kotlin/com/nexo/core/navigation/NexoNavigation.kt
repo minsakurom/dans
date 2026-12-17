@@ -15,6 +15,12 @@ enum class NexoDestination(val route: String) {
     DIAGNOSTICS("diagnostics"),
     UPDATES("updates"),
     ABOUT("about"),
+    HEALTH_DASHBOARD("health/dashboard"),
+    HEALTH_HEART_RATE("health/heart_rate"),
+    HEALTH_ACTIVITY("health/activity"),
+    HEALTH_HISTORY("health/history"),
+    HEALTH_INSIGHTS("health/insights"),
+    HEALTH_SETTINGS("health/settings"),
     ;
 
     companion object {

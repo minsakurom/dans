@@ -39,11 +39,15 @@ dependencies {
     implementation(project(":core:navigation"))
     implementation(project(":core:update"))
     implementation(project(":core:communication"))
+    implementation(project(":core:sync"))
+    implementation(project(":communication:wearable"))
 
     implementation(project(":feature:modules"))
     implementation(project(":feature:options"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:diagnostics"))
+
+    implementation(project(":modules:health"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

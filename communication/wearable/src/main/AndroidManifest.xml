@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        Único componente declarado por este módulo: despachador de peticiones RPC de Data Layer.
+        El filtro se limita a REQUEST_RECEIVED bajo el espacio de rutas NEXO (/nexo/), de modo que
+        el proceso solo se despierta para peticiones nuestras. No se declara MESSAGE_RECEIVED,
+        DATA_CHANGED ni ningún otro filtro.
+
+        Sin permiso de enlace a propósito: así lo documenta el ejemplo oficial de
+        WearableListenerService, porque GMS debe poder enlazar el servicio. El manifiesto de la
+        aplicación puede añadir protecciones de nivel superior si lo necesita.
+    -->
+    <application>
+        <service
+            android:name="com.nexo.wearable.NexoWearableListenerService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter android:label="NEXO Wear RPC">
+                <action android:name="com.google.android.gms.wearable.REQUEST_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/nexo/"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+    </application>
+
+</manifest>

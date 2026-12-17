@@ -433,6 +433,36 @@ opcional), `NexoSectionLabel`, `NexoStatusBadge`, `NexoStatusTone`, `NexoCard`, 
 `NexoSwitchRow`, `NexoNavRow`, `NexoFooterLink`, `NexoEmptyState` y `NexoMonogram`; tema morado
 oscuro en `NexoTheme` / `NexoPalette` / `NexoDarkColorScheme`.
 
+### Interfaces del módulo Nexo Health (`modules/health`)
+
+```kotlin
+interface HealthSensorGateway {
+    val capabilities: StateFlow<HealthCapabilities>
+    val liveHeartRate: StateFlow<HeartRateSnapshot>
+    val dailyActivity: StateFlow<ActivitySnapshot>
+    val serviceStatus: StateFlow<HealthServicesStatus>
+    suspend fun refreshCapabilities()
+    suspend fun startHeartRateMeasure()
+    suspend fun stopHeartRateMeasure()
+    suspend fun startPassiveUpdates()
+    suspend fun stopAll()
+}
+
+interface HealthHistoryRepository {
+    val history: StateFlow<List<DailyHealthSummary>>
+    val heartRateHistory: StateFlow<List<HeartRateSample>>
+    val preferences: StateFlow<HealthModulePreferences>
+    suspend fun bindStorage(storage: ModuleScopedStorage)
+    suspend fun clearAllData()
+}
+```
+
+`NexoHealthModule` se registra mediante `NexoModule` con descriptor `nexo.health` versión `1.0.0`.
+`HealthSensorGateway` desacopla Health Services del dominio y permite pruebas con sustitutos; el
+repositorio persiste en el almacenamiento aislado que entrega el núcleo. Los datos llevan estado de
+actualidad y origen (`SENSOR`, `ESTIMATED` o `UNAVAILABLE`) para que la UI no confunda estimaciones
+con mediciones. La implementación Android usa `BODY_SENSORS` y `ACTIVITY_RECOGNITION`.
+
 ## 12. Compatibilidad y evolución
 
 - Los contratos de `core:contracts` son la superficie pública. Cambiar una firma existente es un
@@ -445,3 +475,9 @@ oscuro en `NexoTheme` / `NexoPalette` / `NexoDarkColorScheme`.
   aumento de `STORAGE_SCHEMA_VERSION`.
 - Los contratos de actualización y comunicación están aislados en sus propios módulos para poder
   implementarlos sin tocar el núcleo.
+
+## 13. Contrato compartido con NEXO PHONE
+
+`core:sync` define `WatchSnapshot`, `RemoteModuleSummary`, `RemoteServiceSummary`, `WatchCommand`, `WatchResponse` y `SyncCodec`. El snapshot contiene versiones del reloj y metadatos mínimos del registro; nunca incluye `ModuleInfo.lastError`, almacenamiento aislado ni muestras de salud.
+
+`WatchCommand("snapshot")` solicita estado actual. `WatchCommand("set_module_enabled", moduleId, enabled)` solo se acepta en una solicitud directa en vivo; la app no encola comandos desconectados. Las respuestas tienen un código de resultado acotado. Las rutas públicas del adaptador Wearable usan el prefijo `/nexo/` y limitan las cargas al máximo del transporte. El `applicationId` y la firma de ambos APK deben coincidir para que Wear OS Data Layer los empareje.

@@ -1,5 +1,8 @@
 package com.nexo.wear
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -20,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.MaterialTheme
@@ -31,6 +35,14 @@ import com.nexo.core.designsystem.components.NexoMonogram
 import com.nexo.core.designsystem.theme.NexoTheme
 import com.nexo.core.navigation.NexoDestination
 import com.nexo.core.navigation.NexoNavigator
+import com.nexo.module.health.NexoHealthDescriptor
+import com.nexo.module.health.ui.ActivityScreen
+import com.nexo.module.health.ui.HealthDashboardScreen
+import com.nexo.module.health.ui.HealthSettingsScreen
+import com.nexo.module.health.ui.HealthViewModel
+import com.nexo.module.health.ui.HeartRateScreen
+import com.nexo.module.health.ui.HistoryScreen
+import com.nexo.module.health.ui.InsightsScreen
 import com.nexo.wear.feature.diagnostics.DiagnosticsRoute
 import com.nexo.wear.feature.diagnostics.DiagnosticsViewModel
 import com.nexo.wear.feature.modules.ModulesRoute
@@ -129,6 +141,12 @@ private fun NexoNavHost(container: NexoContainer) {
             ModulesRoute(
                 viewModel = viewModel,
                 onOpenOptions = { navigator.navigateTo(NexoDestination.OPTIONS) },
+                openableModuleIds = setOf(NexoHealthDescriptor.MODULE_ID),
+                onOpenModule = { moduleId ->
+                    if (moduleId == NexoHealthDescriptor.MODULE_ID) {
+                        navigator.navigateTo(NexoDestination.HEALTH_DASHBOARD)
+                    }
+                },
             )
         }
 
@@ -174,5 +192,105 @@ private fun NexoNavHost(container: NexoContainer) {
             )
             AboutRoute(viewModel = viewModel)
         }
+
+        composable(NexoDestination.HEALTH_DASHBOARD.route) {
+            val healthVm = rememberHealthViewModel(container)
+            val uiState by healthVm.uiState.collectAsStateWithLifecycle()
+            val permissionLauncher = rememberHealthPermissionLauncher(healthVm)
+            HealthDashboardScreen(
+                uiState = uiState,
+                onOpenHeartRate = { navigator.navigateTo(NexoDestination.HEALTH_HEART_RATE) },
+                onOpenActivity = { navigator.navigateTo(NexoDestination.HEALTH_ACTIVITY) },
+                onOpenHistory = { navigator.navigateTo(NexoDestination.HEALTH_HISTORY) },
+                onOpenInsights = { navigator.navigateTo(NexoDestination.HEALTH_INSIGHTS) },
+                onOpenSettings = { navigator.navigateTo(NexoDestination.HEALTH_SETTINGS) },
+                onRequestPermissions = {
+                    permissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.BODY_SENSORS,
+                            Manifest.permission.ACTIVITY_RECOGNITION,
+                        ),
+                    )
+                },
+            )
+        }
+
+        composable(NexoDestination.HEALTH_HEART_RATE.route) {
+            val healthVm = rememberHealthViewModel(container)
+            val uiState by healthVm.uiState.collectAsStateWithLifecycle()
+            val permissionLauncher = rememberHealthPermissionLauncher(healthVm)
+            HeartRateScreen(
+                uiState = uiState,
+                onStartMeasure = healthVm::startHeartRateMeasure,
+                onStopMeasure = healthVm::stopHeartRateMeasure,
+                onRequestBodySensors = {
+                    permissionLauncher.launch(arrayOf(Manifest.permission.BODY_SENSORS))
+                },
+            )
+        }
+
+        composable(NexoDestination.HEALTH_ACTIVITY.route) {
+            val healthVm = rememberHealthViewModel(container)
+            val uiState by healthVm.uiState.collectAsStateWithLifecycle()
+            val permissionLauncher = rememberHealthPermissionLauncher(healthVm)
+            ActivityScreen(
+                uiState = uiState,
+                onRequestActivityPermission = {
+                    permissionLauncher.launch(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION))
+                },
+            )
+        }
+
+        composable(NexoDestination.HEALTH_HISTORY.route) {
+            val healthVm = rememberHealthViewModel(container)
+            val uiState by healthVm.uiState.collectAsStateWithLifecycle()
+            HistoryScreen(uiState = uiState)
+        }
+
+        composable(NexoDestination.HEALTH_INSIGHTS.route) {
+            val healthVm = rememberHealthViewModel(container)
+            val uiState by healthVm.uiState.collectAsStateWithLifecycle()
+            InsightsScreen(uiState = uiState)
+        }
+
+        composable(NexoDestination.HEALTH_SETTINGS.route) {
+            val healthVm = rememberHealthViewModel(container)
+            val uiState by healthVm.uiState.collectAsStateWithLifecycle()
+            val permissionLauncher = rememberHealthPermissionLauncher(healthVm)
+            HealthSettingsScreen(
+                uiState = uiState,
+                onTogglePassiveTracking = healthVm::setPassiveTrackingEnabled,
+                onToggleReminder = healthVm::setReminderEnabled,
+                onChangeReminderInterval = healthVm::setReminderIntervalMinutes,
+                onRequestPermissions = {
+                    permissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.BODY_SENSORS,
+                            Manifest.permission.ACTIVITY_RECOGNITION,
+                        ),
+                    )
+                },
+                onClearData = healthVm::clearLocalData,
+            )
+        }
     }
 }
+
+@Composable
+private fun rememberHealthViewModel(container: NexoContainer): HealthViewModel {
+    val coord = container.healthCoordinator
+    return viewModel(
+        factory = HealthViewModel.factory(
+            sensorGateway = coord.sensorGateway,
+            historyRepository = coord.historyRepository,
+            permissionProvider = coord.permissionProvider,
+            moduleEnabled = coord.moduleEnabled,
+        ),
+    )
+}
+
+@Composable
+private fun rememberHealthPermissionLauncher(healthVm: HealthViewModel) =
+    rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        healthVm.refreshPermissionsAndCapabilities()
+    }

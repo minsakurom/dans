@@ -37,14 +37,30 @@ siguientes son intencionadas o dependen de recursos no disponibles en el entorno
 
 ## 3. Módulos
 
-- **No hay módulos funcionales instalados**: el gestor muestra el estado vacío previsto.
+- **Nexo Health 1.0.0 está integrado** como módulo compilado (`nexo.health`), activable y desactivable desde el administrador. El catálogo externo sigue vacío y no hay instalación dinámica.
 - Solo se admite un módulo si está compilado dentro del APK. No existe instalación dinámica de
   código, ni carga de DEX/APK externos.
 - El catálogo de módulos disponibles está vacío (`EmptyModuleCatalog`).
 - El aislamiento de fallos es **a nivel de excepción dentro del mismo proceso**, no de proceso
   separado. Un fallo nativo o un bloqueo del proceso completo no está contenido.
-- Las capacidades declaradas por un módulo son informativas; no hay concesión de permisos ni
-  negociación de capacidades en v1.
+- Las capacidades declaradas por un módulo son informativas; no existe una concesión genérica de
+  permisos por el núcleo. Nexo Health gestiona sus dos permisos específicos dentro de la app.
+
+### Nexo Health
+
+- Utiliza Health Services local de Wear OS. Health Connect y sincronización con el teléfono no están
+  implementados; no se transmiten datos de salud fuera del reloj.
+- Pasos, distancia y frecuencia cardíaca dependen de capacidades, permisos y mediciones que el
+  dispositivo/sistema exponga. Si faltan, la UI muestra que no hay datos; no se generan valores de
+  demostración.
+- El tiempo activo se estima a partir de pasos y queda marcado como estimado. La comparación
+  semanal e insights son descriptivos, no médicos.
+- El ajuste de recordatorios solo afecta los insights locales generados al abrir la pantalla;
+  todavía no programa notificaciones ni alarmas del sistema.
+- Las mediciones puntuales de frecuencia cardíaca solo duran mientras se solicita esa acción; el
+  seguimiento pasivo depende de la preferencia del módulo y puede no entregar datos continuamente.
+- La pantalla y el flujo de permisos aún no se han validado visualmente en hardware real. No hay
+  pruebas instrumentadas de sensores ni permisos del sistema.
 
 ## 4. Funciones futuras (solo contratos)
 
@@ -92,12 +108,11 @@ No implementados en esta fase:
 
 ## 7. Compatibilidad de versiones
 
-- `compileSdk`/`targetSdk` 36 y AGP 8.13.2. **Wear Compose 1.7.x no se puede usar** porque exige
-  `compileSdk 37` y AGP 9.1; por eso se fijó Wear Compose 1.6.1.
+- `compileSdk`/`targetSdk` 36 y AGP 8.13.2; el proyecto usa Wear Compose 1.6.1.
 - `minSdk` 33: no se instala en relojes con Wear OS anterior a Android 13.
 - La compilación y las pruebas se ejecutaron solo en Windows. No se verificó en Linux/macOS,
   aunque el proyecto no contiene rutas absolutas ni pasos específicos de Windows.
-- Android Lint muestra 19 avisos de versiones más recientes disponibles; son intencionados.
+- Android Lint muestra 21 avisos de versiones más recientes disponibles; no son errores de lint.
 
 ## 8. Proceso
 

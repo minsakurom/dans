@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.nexo.core.designsystem.components.NexoCard
@@ -29,12 +30,16 @@ fun ModulesRoute(
     viewModel: ModulesViewModel,
     onOpenOptions: () -> Unit,
     modifier: Modifier = Modifier,
+    openableModuleIds: Set<String> = emptySet(),
+    onOpenModule: (String) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     ModulesScreen(
         uiState = uiState,
         onToggleModule = viewModel::setEnabled,
         onOpenOptions = onOpenOptions,
+        openableModuleIds = openableModuleIds,
+        onOpenModule = onOpenModule,
         modifier = modifier,
     )
 }
@@ -52,6 +57,8 @@ fun ModulesScreen(
     onToggleModule: (moduleId: String, enabled: Boolean) -> Unit,
     onOpenOptions: () -> Unit,
     modifier: Modifier = Modifier,
+    openableModuleIds: Set<String> = emptySet(),
+    onOpenModule: (String) -> Unit = {},
 ) {
     NexoScreen(
         title = "Módulos",
@@ -92,6 +99,8 @@ fun ModulesScreen(
             items(uiState.installed, key = { it.id }) { module ->
                 ModuleCard(
                     item = module,
+                    canOpen = module.enabled && module.id in openableModuleIds,
+                    onOpen = { onOpenModule(module.id) },
                     onToggle = { enabled -> onToggleModule(module.id, enabled) },
                 )
             }
@@ -111,6 +120,8 @@ fun ModulesScreen(
 @Composable
 private fun ModuleCard(
     item: ModuleItemUi,
+    canOpen: Boolean,
+    onOpen: () -> Unit,
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -162,6 +173,14 @@ private fun ModuleCard(
             secondaryLabel = "v${item.version} · API ${item.apiVersion}",
             enabled = !item.busy,
         )
+        if (canOpen) {
+            Button(
+                onClick = onOpen,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Abrir", maxLines = 1)
+            }
+        }
     }
 }
 

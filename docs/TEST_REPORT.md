@@ -22,11 +22,13 @@ Fecha de ejecución: **16 de diciembre de 2026**.
 
 ```powershell
 $env:JAVA_HOME = 'C:\Users\User\.jdks\temurin-21'
-.\gradlew.bat test lint assembleDebug assembleRelease
+.\gradlew.bat test lint assembleDebug
+.\gradlew.bat assembleRelease
 ```
 
-La ejecución final se repitió tras los últimos ajustes de presentación (`NexoScreen` y estado vacío);
-todas las tareas terminaron con `BUILD SUCCESSFUL`.
+Tras integrar Nexo Health, ambos comandos finalizaron con `BUILD SUCCESSFUL`. La primera ejecución
+incluyó tests debug/release, lint de todos los módulos y APK debug; la segunda generó el APK release
+sin firmar.
 
 ## 3. Resultado de pruebas unitarias
 
@@ -48,14 +50,18 @@ todas las tareas terminaron con `BUILD SUCCESSFUL`.
 | `feature:options` | `AppInfoViewModelTest` | 2 |
 | `feature:settings` | `SettingsViewModelTest` | 4 |
 | `feature:diagnostics` | `DiagnosticsViewModelTest` | 4 |
-| **Total** | **14 suites** | **84** |
+| `modules:health` | `NexoHealthUnitTest` | 4 |
+| `modules:health` | `NexoHealthIntegrationTest` | 2 |
+| **Total** | **16 suites** | **90** |
 
-Los módulos Android ejecutan sus pruebas en variante `debug` y `release`: **139 ejecuciones**,
+Los módulos Android ejecutan sus pruebas en variante `debug` y `release`: **151 ejecuciones**,
 **0 fallos**, **0 omitidas**.
 
 Respecto a 1.0.0: se retiró `feature:home` y su `HomeViewModelTest` (2 pruebas), y se añadieron
 `NexoNavigationTest` (4 pruebas: portada = `modules`, rutas únicas, `fromRoute`, pantallas
-secundarias fuera de la portada) y `AppInfoViewModelTest` (2 pruebas para Actualizaciones/Acerca de).
+secundarias fuera de la portada), `AppInfoViewModelTest` (2 pruebas para Actualizaciones/Acerca de)
+y Nexo Health (6 pruebas únicas: repositorio local, borrado, doble conteo, insights, permisos,
+activación/desactivación e aislamiento de otros módulos).
 
 ### Qué cubren
 
@@ -79,11 +85,11 @@ secundarias fuera de la portada) y `AppInfoViewModelTest` (2 pruebas para Actual
 
 ## 4. Android Lint
 
-`.\gradlew.bat lint` → **BUILD SUCCESSFUL**, **0 errores**, **19 avisos**.
+`.\gradlew.bat lint` → **BUILD SUCCESSFUL**, **0 errores**, **21 avisos**.
 
-Los 19 avisos son exclusivamente de versiones más recientes disponibles (`AndroidGradlePluginVersion`,
-`GradleDependency`, `NewerVersionAvailable`). Se mantienen las versiones fijadas de forma
-deliberada porque Wear Compose 1.7.x exige `compileSdk 37` y AGP 9.1, y el SDK instalado es 36.
+Los 21 avisos son exclusivamente de versiones más recientes disponibles (`AndroidGradlePluginVersion`,
+`GradleDependency`, `NewerVersionAvailable`). El APK se validó con compileSdk/targetSdk 36 y las
+versiones actuales del catálogo; no se cambió el conjunto de dependencias como parte de esta entrega.
 
 Incidencias corregidas durante la validación:
 
@@ -100,15 +106,15 @@ Incidencias corregidas durante la validación:
 
 | Tarea | Resultado | Artefacto | Tamaño |
 | --- | --- | --- | --- |
-| `assembleDebug` | Correcto | `app/build/outputs/apk/debug/app-debug.apk` | 31.699.005 bytes |
-| `assembleRelease` | Correcto (sin firmar) | `app/build/outputs/apk/release/app-release-unsigned.apk` | 23.496.183 bytes |
+| `assembleDebug` | Correcto | `app/build/outputs/apk/debug/app-debug.apk` | 36.544.043 bytes |
+| `assembleRelease` | Correcto (sin firmar) | `app/build/outputs/apk/release/app-release-unsigned.apk` | 27.712.283 bytes |
 
 Copia instalable de la entrega:
 
 ```text
 dist/nexo-wear-1.1.0-debug.apk
-SHA-256: 0239C01E4EB2FF5DE4FD70087564C84195C6CE52D0D9EF242DFD0C9EF83EE473
-Tamaño: 31.699.005 bytes
+SHA-256: BE2682DE5A70EFAE8AC857CBE97F8D865BEBD737B768195ADC92A922363B30A6
+Tamaño: 36.544.043 bytes
 ```
 
 `dist/SHA256SUMS.txt` coincide con el hash recalculado del APK copiado.
@@ -126,6 +132,8 @@ application-label: NEXO
 launchable-activity: com.nexo.wear.MainActivity
 uses-feature: android.hardware.type.watch
 uses-permission: android.permission.ACCESS_NETWORK_STATE
+uses-permission: android.permission.BODY_SENSORS
+uses-permission: android.permission.ACTIVITY_RECOGNITION
 ```
 
 Verificado además en el manifiesto empaquetado:
@@ -136,7 +144,7 @@ Verificado además en el manifiesto empaquetado:
 - Solo hay una actividad propia exportada (la de lanzamiento, con `MAIN`/`LAUNCHER`). Las
   dependencias de AndroidX aportan además `ProfileInstallReceiver` (release y debug) y
   `androidx.compose.ui.tooling.PreviewActivity` (solo debug).
-- **No** contiene el permiso `INTERNET`.
+- **No** contiene el permiso `INTERNET`; Nexo Health procesa los datos en el reloj.
 - El permiso `com.nexo.wear.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` es generado por AndroidX
   (nivel de firma, no visible para el usuario).
 - Firma verificada con `apksigner`: **APK Signature Scheme v2**, certificado `CN=Android Debug`.
@@ -147,10 +155,11 @@ Verificado además en el manifiesto empaquetado:
 | Comprobación | Estado | Evidencia |
 | --- | --- | --- |
 | Compilación sin errores | ✓ | `assembleDebug` y `assembleRelease` correctos |
-| Pruebas unitarias | ✓ | 84 pruebas, 139 ejecuciones, 0 fallos |
+| Pruebas unitarias | ✓ | 90 pruebas, 151 ejecuciones debug/release, 0 fallos |
 | Navegación | ✓ por compilación, pruebas unitarias y revisión de código | Destinos `modules` (inicio), `options`, `settings`, `diagnostics`, `updates`, `about` conectados en `NexoNavHost`; sin prueba instrumentada |
 | Persistencia | ✓ | Pruebas con DataStore real (archivo temporal) y reinicio de instancia |
 | Registro de módulos | ✓ | Pruebas de validación, duplicados, altas/bajas y ciclo de vida |
+| Nexo Health | ✓ por pruebas unitarias y de integración | Módulo registrado y navegable; ciclo activar/desactivar, aislamiento, almacenamiento local, datos ausentes y cálculos cubiertos; sensores/permisos del sistema pendientes de prueba en hardware |
 | Estado vacío | ✓ | Texto exacto verificado en prueba y renderizado en la portada sin módulos |
 | Manejo de errores | ✓ | Fallos de módulo, almacenamiento, ajustes y diagnóstico cubiertos |
 | Funcionamiento sin conexión | ✓ por diseño | Sin permiso `INTERNET`; conectividad opcional y tolerante a fallos |
@@ -182,8 +191,9 @@ Verificado además en el manifiesto empaquetado:
 
 ## 7. Incidencias técnicas resueltas
 
-1. **Wear Compose 1.7.2 incompatible con compileSdk 36.** Sus metadatos exigen compileSdk 37 y
-   AGP 9.1. Se fijó Wear Compose **1.6.1** (compatible con compileSdk 35/36 y AGP 8.x).
+1. **Versiones de Compose/Wear fijadas.** El catálogo de lint identifica versiones más recientes;
+   esta integración no actualizó dependencias para limitar el alcance del cambio. Una actualización
+   futura debe comprobar compatibilidad con AGP, Kotlin y compileSdk en conjunto.
 2. **DataStore fallaba al escribir en la JVM de Windows.** `File.renameTo` no reemplaza el archivo
    existente. Se pasó a `OkioStorage` con `FileSystem.SYSTEM`, cuya escritura atómica funciona en
    Android y en la JVM de escritorio. Las pruebas de persistencia usan el código de producción.

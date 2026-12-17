@@ -137,6 +137,11 @@ interface WearDataLayerPort : Transport {
     suspend fun isPhoneReachable(): Boolean
 }
 
+/** Transporte de peticiones breves que requieren respuesta correlacionada del dispositivo remoto. */
+interface RpcTransport : WearDataLayerPort {
+    suspend fun request(envelope: MessageEnvelope): MessagePayload
+}
+
 /** Puerto de sincronización con la nube (implementación futura). */
 interface CloudSyncPort {
     suspend fun push(documentId: String, payload: MessagePayload): TransportSendResult

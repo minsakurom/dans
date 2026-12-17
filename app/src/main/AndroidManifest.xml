@@ -6,8 +6,12 @@
         android:name="android.hardware.type.watch"
         android:required="true" />
 
-    <!-- Único permiso de la app base: consultar el estado de la red (no abre conexiones). -->
+    <!-- Permiso base de red (solo consulta estado, no abre conexiones). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Permisos del módulo Nexo Health (solicitados en tiempo de ejecución solo al usar funciones). -->
+    <uses-permission android:name="android.permission.BODY_SENSORS" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
     <application
         android:name=".NexoApplication"

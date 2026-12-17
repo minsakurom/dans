@@ -9,6 +9,7 @@ import com.nexo.core.contracts.diagnostics.ErrorReporter
 import com.nexo.core.contracts.diagnostics.StorageStatusProvider
 import com.nexo.core.contracts.module.ModuleCatalog
 import com.nexo.core.contracts.module.ModuleEnablementStore
+import com.nexo.core.contracts.module.ModuleEntry
 import com.nexo.core.contracts.module.ModuleManager
 import com.nexo.core.contracts.module.ModuleRegistry
 import com.nexo.core.contracts.module.ModuleScopedStorageFactory
@@ -22,6 +23,15 @@ import com.nexo.core.kernel.DefaultModuleRegistry
 import com.nexo.core.kernel.EmptyModuleCatalog
 import com.nexo.core.kernel.InMemoryErrorLog
 import com.nexo.core.storage.NexoLocalStorage
+import com.nexo.core.sync.RemoteModuleSummary
+import com.nexo.core.sync.WatchSnapshot
+import com.nexo.core.contracts.module.ModuleOperationResult
+import com.nexo.module.health.NexoHealthCoordinator
+import com.nexo.module.health.NexoHealthDescriptor
+import com.nexo.module.health.NexoHealthModule
+import com.nexo.module.health.data.AndroidHealthPermissionProvider
+import com.nexo.module.health.data.HealthLocalRepository
+import com.nexo.module.health.data.HealthServicesSensorGateway
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +88,16 @@ class NexoContainer(context: Context) {
 
     val moduleRegistry: ModuleRegistry = DefaultModuleRegistry(errorReporter)
     val moduleCatalog: ModuleCatalog = EmptyModuleCatalog()
+
+    private val healthPermissionProvider = AndroidHealthPermissionProvider(appContext)
+    val healthCoordinator: NexoHealthCoordinator = NexoHealthCoordinator(
+        sensorGateway = HealthServicesSensorGateway(
+            context = appContext,
+            permissionProvider = healthPermissionProvider,
+        ),
+        historyRepository = HealthLocalRepository(),
+        permissionProvider = healthPermissionProvider,
+    )
     val moduleManager: ModuleManager = DefaultModuleManager(
         registry = moduleRegistry,
         enablementStore = moduleEnablementStore,
@@ -99,6 +119,42 @@ class NexoContainer(context: Context) {
         scope = applicationScope,
     )
 
+    /** Read-only, privacy-filtered state used by the paired phone companion. */
+    fun createWatchSnapshot(): WatchSnapshot? {
+        val state = moduleManager.state.value
+        if (!state.initialized) return null
+        val appInfo = appInfoProvider.appInfo
+        val summaries = state.modules.map { module ->
+            val descriptor = module.descriptor
+            RemoteModuleSummary(
+                id = descriptor.id,
+                name = descriptor.name,
+                version = descriptor.version.toString(),
+                description = descriptor.description.take(300),
+                origin = module.origin.name,
+                capabilities = descriptor.capabilities.map { it.id }.take(32),
+                enabled = module.isEnabled,
+                compatible = appInfo.moduleApiVersion.supports(descriptor.apiVersion) &&
+                    (descriptor.minCoreVersion?.let { appInfo.coreVersion >= it } ?: true),
+                status = module.state.name.lowercase(),
+            )
+        }
+        return WatchSnapshot(
+            capturedAtEpochMillis = timeProvider.nowEpochMillis(),
+            appVersion = appInfo.versionName,
+            coreVersion = appInfo.coreVersion.toString(),
+            moduleApiVersion = appInfo.moduleApiVersion.toString(),
+            modules = summaries,
+        )
+    }
+
+    /** Apply a user-requested module change only while the paired phone has a live RPC. */
+    suspend fun setWatchModuleEnabled(moduleId: String, enabled: Boolean): Boolean =
+        when (moduleManager.setEnabled(moduleId, enabled)) {
+            ModuleOperationResult.Success, ModuleOperationResult.NoChange -> true
+            ModuleOperationResult.ModuleNotFound, is ModuleOperationResult.Failure -> false
+        }
+
     /**
      * Arranque del núcleo. Idempotente respecto a la creación del contenedor.
      *
@@ -107,6 +163,14 @@ class NexoContainer(context: Context) {
      * - Refresca el estado del almacenamiento para el diagnóstico.
      */
     fun start() {
+        // Registrar módulos incluidos en esta entrega antes de inicializar el gestor.
+        moduleRegistry.register(
+            ModuleEntry(
+                descriptor = NexoHealthDescriptor.descriptor,
+                factory = { NexoHealthModule(healthCoordinator) },
+            ),
+        )
+
         applicationScope.launch {
             settingsRepository.settings
                 .catch { error ->
@@ -142,7 +206,6 @@ class NexoContainer(context: Context) {
             }
         }
 
-        // En esta fase no hay módulos integrados: el gestor debe mostrar el estado vacío.
-        // Los módulos futuros se registrarán aquí con `moduleRegistry.register(...)`.
+        // Nexo Health se registra arriba antes de inicializar `moduleManager`.
     }
 }

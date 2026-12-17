@@ -35,3 +35,11 @@ include(":feature:modules")
 include(":feature:options")
 include(":feature:settings")
 include(":feature:diagnostics")
+
+// Módulos funcionales de NEXO.
+include(":modules:health")
+
+// Aplicación complementaria Android y contratos compartidos de sincronización.
+include(":phone:app")
+include(":core:sync")
+include(":communication:wearable")

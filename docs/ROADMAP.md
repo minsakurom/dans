@@ -61,16 +61,17 @@ Implementar los contratos de `:core:update`:
 Criterio de salida: actualización completa verificada de extremo a extremo, incluida una prueba de
 fallo con rollback y versión anterior operativa.
 
-## Fase 4 — Módulos reales y catálogo
+## Fase 4 - Módulos reales y catálogo (inicio completado)
 
-1. Empaquetar los primeros módulos internos (por ejemplo, temporizador, recordatorios o salud)
-   usando `NexoModule`.
-2. Definir el formato de paquete de módulo y su verificación de firma.
-3. Catálogo remoto firmado (`ModuleCatalog`) con versión, compatibilidad y dependencias.
-4. Instalación/desinstalación de módulos integrada con el sistema de actualizaciones.
-5. Aislamiento más fuerte si el modelo de amenaza lo exige (proceso separado o sandbox adicional).
+1. **Completado: Nexo Health 1.0.0** integrado dentro del APK y registrado como `NexoModule`, con
+   Health Services, pantallas de salud, permisos bajo demanda y almacenamiento local aislado.
+2. Empaquetar otros módulos internos (por ejemplo, temporizador o recordatorios) usando `NexoModule`.
+3. Definir el formato de paquete de módulo y su verificación de firma.
+4. Catálogo remoto firmado (`ModuleCatalog`) con versión, compatibilidad y dependencias.
+5. Instalación/desinstalación de módulos integrada con el sistema de actualizaciones.
+6. Aislamiento más fuerte si el modelo de amenaza lo exige (proceso separado o sandbox adicional).
 
-Criterio de salida: al menos un módulo instalable, actualizable y desinstalable sin tocar el núcleo.
+Criterio de salida: catálogo y ciclo de paquetes firmados; el módulo interno de salud ya valida el contrato y ciclo de vida del núcleo.
 
 ## Fase 5 — Comunicación y app de teléfono
 
@@ -117,7 +118,7 @@ lo autorizado.
 
 | Riesgo | Mitigación |
 | --- | --- |
-| Wear Compose 1.7.x exige SDK 37 | Actualizar AGP 9.x + SDK 37 en bloque y repetir pruebas |
+| Versiones nuevas pueden requerir cambios coordinados de AGP, Kotlin o SDK | Validar compatibilidad y repetir la suite antes de actualizar el catálogo |
 | Instalación dinámica de módulos introduce superficie de ataque | Solo paquetes firmados y verificados; sin ejecución arbitraria |
 | Actualización fallida deja el reloj inservible | `stage/commit/rollback` y verificación previa obligatoria |
 | Reloj sin conexión | La app base funciona offline; actualizaciones se difieren |

@@ -2,6 +2,8 @@
 
 # NEXO
 
+La aplicación Android complementaria se encuentra en `:phone:app`. Consulta [docs/PHONE_APP.md](docs/PHONE_APP.md) para su arquitectura, requisitos de firma compartida, privacidad e instalación.
+
 Aplicación base modular para Wear OS, escrita en **Kotlin + Jetpack Compose for Wear OS**.
 Esta entrega incluye la plataforma sobre la que se integrarán los módulos y servicios futuros
 (navegación, gestión de módulos, almacenamiento local, ajustes y diagnóstico) y el rediseño de
@@ -19,16 +21,19 @@ oscura.
 | Pantalla | Contenido |
 | --- | --- |
 | **Splash** | Monograma «N» de NEXO sobre fondo oscuro, breve, sin textos de verificación; transición a la portada. |
-| **Módulos (portada)** | Lista de módulos instalados y disponibles, activación/desactivación persistida y estado vacío con el texto exacto de producto. Al fondo, siempre visible y discreto: «Más opciones». |
+| **Módulos (portada)** | Lista de módulos instalados y disponibles, activación/desactivación persistida y estado vacío si no queda ningún módulo registrado. Al fondo, siempre visible y discreto: «Más opciones». |
 | **Opciones** | Único acceso a Ajustes, Diagnóstico, Actualizaciones y Acerca de. |
 | **Ajustes** | Información de la aplicación, conectividad y preferencias persistidas (vibración, comprobación de actualizaciones, registro de diagnóstico local). |
 | **Diagnóstico** | Estado general, núcleo, almacenamiento, registro de módulos, servicios previstos, errores recientes saneados y actualización manual. |
+| **Nexo Health** | Módulo integrado `nexo.health` 1.0.0: panel de actividad y frecuencia cardíaca, historial local, insights descriptivos y preferencias. Los datos solo se muestran cuando Health Services los entrega. |
 | **Actualizaciones** | Información honesta de la versión instalada y del canal; la comprobación aún no está disponible (solo existe el contrato). |
 | **Acerca de** | Monograma, versión de la app y del núcleo, API de módulos, paquete y tipo de compilación. |
 
 Estado vacío de módulos (texto exacto):
 
 > No tienes módulos instalados. Explora las futuras actualizaciones de NEXO para ampliar sus capacidades.
+
+El APK incluye Nexo Health, por lo que normalmente aparece en esta lista; el estado vacío se conserva para el caso en que no haya módulos registrados.
 
 ### Rediseño de interfaz 1.1.0
 
@@ -46,7 +51,11 @@ Estado vacío de módulos (texto exacto):
   el rediseño afecta solo a la presentación (`designsystem`, features, navegación y composición de
   `:app`).
 
-La app **funciona sin conexión** y **sin teléfono**. No descarga ni ejecuta código dinámico.
+La app **funciona sin conexión** y **sin teléfono**. Health Services requiere permisos en tiempo de ejecución para cada tipo de dato; la lectura pasiva depende de las capacidades y datos disponibles en el reloj. No se envían datos de salud a servidores ni se descarga código dinámico.
+
+### Nexo Health 1.0.0
+
+El módulo está compilado dentro de NEXO y aparece en el administrador como **Nexo Health**. Permite abrir el panel, activar/desactivar el módulo y consultar sus secciones de frecuencia cardíaca, actividad, historial, Health Insights y configuración. Usa Health Services de Wear OS (`MeasureClient` y `PassiveMonitoringClient`), solicita `BODY_SENSORS` y `ACTIVITY_RECOGNITION` bajo demanda y guarda los datos en el almacenamiento aislado del módulo. No usa Health Connect, red ni servicios en la nube en esta versión. La disponibilidad de cada métrica varía según permisos, sensor y soporte del dispositivo.
 
 ## Estructura del proyecto
 
@@ -72,6 +81,9 @@ La app **funciona sin conexión** y **sin teléfono**. No descarga ni ejecuta c�
 ├── docs/                    # Arquitectura, interfaces, pruebas, límites y hoja de ruta
 └── dist/                    # APK preparado para instalar
 ```
+
+El módulo funcional incluido reside en `modules/health/`; es una biblioteca interna empaquetada
+dentro del APK, no un paquete descargable independiente.
 
 Regla de dependencias: `feature/*` y `app` dependen de `core/*`; ningún `core/*` depende de
 `feature/*` ni de `app`. Los contratos no dependen de Android.
@@ -156,8 +168,8 @@ Para desinstalar: `adb uninstall com.nexo.wear`.
 
 ```text
 Archivo:  dist/nexo-wear-1.1.0-debug.apk
-SHA-256:  0239C01E4EB2FF5DE4FD70087564C84195C6CE52D0D9EF242DFD0C9EF83EE473
-Tamaño:   31.699.005 bytes
+SHA-256:  BE2682DE5A70EFAE8AC857CBE97F8D865BEBD737B768195ADC92A922363B30A6
+Tamaño:   36.544.043 bytes
 ```
 
 El archivo `dist/SHA256SUMS.txt` contiene el hash en formato `sha256sum`. En Windows:
@@ -182,8 +194,8 @@ Get-FileHash dist\nexo-wear-1.1.0-debug.apk -Algorithm SHA256
 ./gradlew test
 ```
 
-Resultado de esta entrega: **84 pruebas unitarias (139 ejecuciones debug+release), 0 fallos**;
-lint con **0 errores** y 19 avisos de versiones disponibles. Ver [docs/TEST_REPORT.md](docs/TEST_REPORT.md)
+Resultado verificado tras integrar Health: **90 pruebas unitarias (151 ejecuciones debug+release), 0 fallos**;
+lint con **0 errores**. Ver [docs/TEST_REPORT.md](docs/TEST_REPORT.md)
 para el detalle por módulo y las comprobaciones realizadas.
 
 ## Documentación
@@ -196,7 +208,7 @@ para el detalle por módulo y las comprobaciones realizadas.
 
 ## Alcance de esta entrega
 
-Es una **base**: no incluye módulos funcionales externos, app de teléfono, app web, servidores,
+Es una **base** con el módulo integrado Nexo Health; no incluye módulos funcionales externos, app de teléfono, app web, servidores,
 catálogo remoto, sincronización ni agente de IA. El sistema de actualizaciones y la capa de
 comunicación existen únicamente como **contratos** preparados para las siguientes fases. Ver
 [docs/LIMITATIONS.md](docs/LIMITATIONS.md).

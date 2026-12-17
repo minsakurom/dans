@@ -48,6 +48,10 @@ app
 | `:feature:options` | AAR Compose | Hub de opciones, pantalla de Actualizaciones y Acerca de (con `AppInfoViewModel`). |
 | `:feature:settings` | AAR Compose | Información de app, conectividad y preferencias. |
 | `:feature:diagnostics` | AAR Compose | Fotografía de diagnóstico y refresco manual. |
+| `:modules:health` | AAR Compose | Módulo integrado `nexo.health` 1.0.0: Health Services, permisos, historial local, cálculo de actividad e insights descriptivos. Depende de contratos, diseño y navegación; el núcleo no depende del módulo. |
+| `:core:sync` | JVM | DTO y codec versionado para resúmenes remotos del reloj. Excluye salud, almacenamiento de módulos, credenciales y errores internos. |
+| `:core:communication-wear` | AAR Android | Adaptador Wear OS Data Layer compartido entre reloj y teléfono para descubrimiento y RPC breves. |
+| `:phone:app` | APK Android | Aplicación complementaria con Material 3, caché local, conexión remota y lectura autorizada local de Health Connect. No instancia el gestor de módulos del reloj. |
 
 ### Grafo de dependencias (detalle)
 
@@ -57,8 +61,14 @@ app
 - `core:diagnostics` → `core:contracts`.
 - `core:designsystem` → Wear Compose Material 3.
 - `app` → todos los anteriores + features.
+- `modules:health` → `core:contracts`, `core:designsystem`, `core:navigation` y Health Services; se conecta desde `app` mediante el registro público y rutas de UI.
+- `core:sync` → `core:communication` + serialización Kotlin; el reloj y el teléfono comparten sus DTO.
+- `core:communication-wear` → `core:communication` + Google Play services Wearable; lo usan `:app` y `:phone:app`.
+- `phone:app` → contratos compartidos, sync, comunicación Wearable y Health Connect; mantiene su propia UI Android.
 
 No hay dependencias circulares ni dependencias de `core` hacia features.
+
+El APK del teléfono usa namespace `com.nexo.phone`, pero debe conservar `applicationId = com.nexo.wear` para satisfacer la identidad de Wear OS Data Layer. Ambos APK deben llevar el mismo certificado: debug keystore común en la máquina de desarrollo y keystore compartido de release fuera del repositorio.
 
 ## 3. Arranque
 
@@ -237,7 +247,7 @@ con versión de protocolo, ruta validada y carga útil máxima de 256 KiB.
 | 7 | Sin carga de código dinámico | Seguridad: nada de DEX descargado sin verificación | Los módulos se integran en el APK en esta fase |
 | 8 | Aislamiento de fallos en el gestor | Un módulo defectuoso no puede tumbar NEXO | Estados `FAILED` visibles y registro acotado |
 | 9 | Contratos de update/communication separados | Evitar que el núcleo dependa de implementaciones futuras | Dos módulos JVM solo con interfaces y tipos |
-| 10 | Versiones fijadas: AGP 8.13.2, Kotlin 2.2.21, compileSdk 36, Wear Compose 1.6.1 | Wear Compose 1.7.x exige compileSdk 37 y AGP 9.1; el SDK instalado es 36 | Actualizar en bloque cuando se adopte SDK 37 |
+| 10 | Versiones fijadas: AGP 8.13.2, Kotlin 2.2.21, compileSdk 36, Wear Compose 1.6.1 | Conjunto estable verificado para la base actual | Evaluar compatibilidad completa antes de actualizar versiones |
 | 11 | `NexoNavigator` como abstracción | Las features no dependen de Navigation Compose | Una capa mínima de adaptación en `:app` |
 | 12 | Textos de UI en español dentro de Kotlin; nombre de app en recursos | Entrega en español, sin infraestructura de traducción todavía | Localización futura requiere extraer cadenas |
 | 13 | Rediseño 1.1.0: portada de módulos, opciones aparte, splash y paleta morada | Prioridad a una portada limpia y a que el resto de la app quede a un toque discreto; identidad morada sobre AMOLED | `feature:home` se sustituye por `feature:options`; solo cambia presentación, no contratos |
@@ -246,7 +256,8 @@ con versión de protocolo, ruta validada y carga útil máxima de 256 KiB.
 
 ## 11. Seguridad y robustez
 
-- Permiso único: `ACCESS_NETWORK_STATE` (estado de red, sin abrir conexiones). Sin `INTERNET`.
+- Permisos: `ACCESS_NETWORK_STATE` para estado de red, más `BODY_SENSORS` y `ACTIVITY_RECOGNITION`
+  solicitados por Nexo Health bajo demanda. No se declara `INTERNET`.
 - Sin credenciales, tokens ni claves en el código ni en el APK.
 - `usesCleartextTraffic="false"`, backup y transferencia de datos deshabilitados.
 - Entradas validadas: IDs, versiones, checksums, rutas y cargas de mensajes; límites de tamaño.
