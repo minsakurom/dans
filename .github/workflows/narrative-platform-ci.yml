@@ -1,0 +1,151 @@
+# GitHub Actions only reads workflows from the repository root. This repository
+# also contains unrelated projects, while the Narrative Platform monorepo lives in
+# `narrative-platform/`. This wrapper runs the same pipeline scoped to that folder.
+# Keep it in sync with `narrative-platform/.github/workflows/ci.yml`.
+name: Narrative Platform CI
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "narrative-platform/**"
+  pull_request:
+    paths:
+      - "narrative-platform/**"
+  workflow_dispatch:
+
+concurrency:
+  group: narrative-platform-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+  EXPO_NO_TELEMETRY: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+
+jobs:
+  quality:
+    name: Quality (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        working-directory: narrative-platform
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: narrative-platform/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: narrative-platform/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit and integration tests
+        run: pnpm test
+
+      - name: Database persistence tests
+        run: pnpm test:db
+
+      - name: PostgreSQL adapter tests (embedded PGlite)
+        run: pnpm test:postgres
+
+      - name: API tests
+        run: pnpm test:api
+
+      - name: Server integration tests
+        run: pnpm test:integration
+
+      - name: Build all workspaces
+        run: pnpm build
+
+      - name: Smoke test the built server
+        run: pnpm smoke:server
+
+  e2e:
+    name: End-to-end (web + server)
+    runs-on: ubuntu-latest
+    needs: quality
+    defaults:
+      run:
+        working-directory: narrative-platform
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: narrative-platform/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: narrative-platform/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @narrative/web exec playwright install --with-deps chromium
+
+      - name: Run Playwright tests
+        run: pnpm test:e2e
+
+  desktop-package:
+    name: Desktop packaging (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    needs: quality
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        working-directory: narrative-platform
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: narrative-platform/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: narrative-platform/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build unpacked desktop application
+        run: pnpm package:desktop:dir

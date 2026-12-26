@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070c16">
+  <meta name="description" content="BLOCKFALL: arcade 2D de supervivencia. Esquiva piezas que caen, salta, empuja bloques y sobrevive antes de que la torre colapse.">
+  <title>BLOCKFALL — Arcade de supervivencia</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/config.js" defer></script>
+  <script src="js/collision.js" defer></script>
+  <script src="js/physics.js" defer></script>
+  <script src="js/input.js" defer></script>
+  <script src="js/effects.js" defer></script>
+  <script src="js/spawner.js" defer></script>
+  <script src="js/blocks.js" defer></script>
+  <script src="js/player.js" defer></script>
+  <script src="js/renderer.js" defer></script>
+  <script src="js/ui.js" defer></script>
+  <script src="js/game.js" defer></script>
+</head>
+<body>
+  <div class="page-bg" aria-hidden="true"></div>
+
+  <main class="arcade" id="arcade">
+    <!-- ===================== HUD ===================== -->
+    <header class="hud" id="hud" aria-label="HUD de partida">
+      <div class="hud__brand">
+        <span class="brand-mark" aria-hidden="true">
+          <i class="bm bm--1"></i><i class="bm bm--2"></i><i class="bm bm--3"></i><i class="bm bm--4"></i>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">BLOCKFALL</span>
+          <span class="brand-sub">ARCADE · V1</span>
+        </span>
+      </div>
+
+      <div class="hud__stats" aria-label="Estadísticas">
+        <div class="stat stat--score">
+          <span class="stat__label">PUNTOS</span>
+          <strong class="stat__value" id="hud-score">000000</strong>
+        </div>
+        <div class="stat">
+          <span class="stat__label">TIEMPO</span>
+          <strong class="stat__value stat__value--small" id="hud-time">00:00</strong>
+        </div>
+        <div class="stat stat--best">
+          <span class="stat__label">RÉCORD</span>
+          <strong class="stat__value stat__value--small" id="hud-best">000000</strong>
+        </div>
+      </div>
+
+      <div class="hud__difficulty">
+        <div class="diff__head">
+          <span class="stat__label">DIFICULTAD</span>
+          <strong class="diff__level" id="hud-level">NIVEL 01</strong>
+        </div>
+        <div class="meter" id="hud-meter" role="meter" aria-label="Nivel de dificultad" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1">
+          <span class="meter__seg is-on"></span><span class="meter__seg"></span><span class="meter__seg"></span>
+          <span class="meter__seg"></span><span class="meter__seg"></span><span class="meter__seg"></span>
+          <span class="meter__seg"></span><span class="meter__seg"></span><span class="meter__seg"></span>
+          <span class="meter__seg"></span>
+        </div>
+        <span class="diff__name" id="hud-level-name">CALIBRACIÓN</span>
+      </div>
+
+      <button class="hud__pause" id="btn-pause-hud" type="button" aria-label="Pausar partida" title="Pausar (P / Esc)" disabled>
+        <span class="pause-icon" aria-hidden="true"><i></i><i></i></span>
+        <span class="hud__pause-label">PAUSA</span>
+      </button>
+    </header>
+
+    <!-- ===================== PANTALLA DE JUEGO ===================== -->
+    <section class="screen" id="game-screen" aria-label="BLOCKFALL">
+      <canvas id="game-canvas" width="960" height="600" aria-label="Zona de juego BLOCKFALL. Usa A y D para moverte, W o espacio para saltar y E para empujar.">
+        Tu navegador no admite Canvas HTML5. Actualiza a un navegador moderno para jugar a BLOCKFALL.
+      </canvas>
+      <div class="screen__scanlines" aria-hidden="true"></div>
+      <div class="screen__vignette" aria-hidden="true"></div>
+
+      <div class="danger-chip" id="danger-chip" role="status" hidden>
+        <span class="danger-chip__icon" aria-hidden="true">!</span>
+        <span>T O R R E &nbsp; A L &nbsp; L Í M I T E</span>
+      </div>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+      <!-- ---------- Pantalla inicial ---------- -->
+      <div class="overlay overlay--start is-active" id="screen-start" role="dialog" aria-modal="true" aria-labelledby="start-title">
+        <div class="overlay__panel start-panel">
+          <p class="eyebrow"><span class="eyebrow__pulse" aria-hidden="true"></span> ARCADE DE SUPERVIVENCIA · 2D</p>
+          <h1 class="logo" id="start-title" aria-label="BLOCKFALL">
+            <span class="logo__block">BLOCK</span><span class="logo__fall">FALL</span>
+            <span class="logo__shadow" aria-hidden="true">BLOCKFALL</span>
+          </h1>
+          <p class="tagline">Sobrevive a la lluvia de bloques. Esquiva, salta y empuja antes de que la torre colapse.</p>
+
+          <div class="start-grid">
+            <section class="briefing" aria-label="Cómo jugar">
+              <h2 class="panel-title">CÓMO JUGAR</h2>
+              <ul class="briefing__list">
+                <li>
+                  <span class="keys"><kbd>A</kbd><kbd>D</kbd><span class="keys__or">/</span><kbd>←</kbd><kbd>→</kbd></span>
+                  <span class="briefing__text">Muévete por la planta</span>
+                </li>
+                <li>
+                  <span class="keys"><kbd>W</kbd><span class="keys__or">/</span><kbd>ESPACIO</kbd></span>
+                  <span class="briefing__text">Salta sobre los bloques</span>
+                </li>
+                <li>
+                  <span class="keys"><kbd>E</kbd></span>
+                  <span class="briefing__text">Empuja columnas apoyadas</span>
+                </li>
+                <li>
+                  <span class="keys"><kbd>P</kbd><span class="keys__or">/</span><kbd>ESC</kbd></span>
+                  <span class="briefing__text">Pausa cuando lo necesites</span>
+                </li>
+              </ul>
+            </section>
+
+            <section class="parade-panel" aria-label="Piezas y reglas">
+              <h2 class="panel-title">7 PIEZAS · 0 PIEDAD</h2>
+              <div class="piece-parade" id="piece-parade" aria-hidden="true"></div>
+              <ul class="rules">
+                <li><span class="rule-mark rule-mark--cyan" aria-hidden="true"></span>Las piezas se acumulan y forman plataformas.</li>
+                <li><span class="rule-mark rule-mark--amber" aria-hidden="true"></span>Los bloques <b>temporales</b> desaparecen tras unos segundos.</li>
+                <li><span class="rule-mark rule-mark--red" aria-hidden="true"></span>Si una pieza cae sobre ti o la torre llega arriba, fin.</li>
+              </ul>
+            </section>
+          </div>
+
+          <div class="start-actions">
+            <button class="btn btn--primary btn--start" id="btn-start" type="button">
+              <span class="btn__play" aria-hidden="true">▶</span>
+              <span>COMENZAR PARTIDA</span>
+              <span class="btn__shine" aria-hidden="true"></span>
+            </button>
+            <div class="record-card">
+              <span class="record-card__label">MEJOR PUNTUACIÓN</span>
+              <strong id="start-best">000000</strong>
+            </div>
+          </div>
+          <p class="start-foot"><kbd>ENTER</kbd> para empezar · Teclado o táctil · 100 % local</p>
+        </div>
+      </div>
+
+      <!-- ---------- Pausa ---------- -->
+      <div class="overlay overlay--pause" id="screen-pause" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+        <div class="overlay__panel pause-panel">
+          <p class="eyebrow"><span class="eyebrow__pulse eyebrow__pulse--amber" aria-hidden="true"></span> SISTEMA EN ESPERA</p>
+          <h2 class="overlay__title" id="pause-title">PAUSA</h2>
+          <p class="overlay__lead">La caída está detenida. Tómate un respiro.</p>
+          <div class="pause-stats">
+            <div><span>PUNTOS</span><strong id="pause-score">000000</strong></div>
+            <div><span>TIEMPO</span><strong id="pause-time">00:00</strong></div>
+            <div><span>NIVEL</span><strong id="pause-level">01</strong></div>
+          </div>
+          <div class="overlay__actions">
+            <button class="btn btn--primary" id="btn-resume" type="button"><span>CONTINUAR</span><span class="btn__key" aria-hidden="true">P</span></button>
+            <button class="btn btn--ghost" id="btn-restart-pause" type="button">REINICIAR PARTIDA</button>
+          </div>
+          <p class="overlay__hint"><kbd>P</kbd> o <kbd>ESC</kbd> para volver al juego</p>
+        </div>
+      </div>
+
+      <!-- ---------- Fin de partida ---------- -->
+      <div class="overlay overlay--gameover" id="screen-gameover" role="dialog" aria-modal="true" aria-labelledby="gameover-title" hidden>
+        <div class="overlay__panel gameover-panel">
+          <p class="eyebrow eyebrow--danger"><span class="eyebrow__pulse eyebrow__pulse--red" aria-hidden="true"></span> SEÑAL PERDIDA</p>
+          <h2 class="overlay__title overlay__title--danger" id="gameover-title">FIN DE PARTIDA</h2>
+          <p class="gameover-reason" id="gameover-reason">APLASTADO POR UNA PIEZA</p>
+
+          <div class="final-score">
+            <span class="final-score__label">PUNTUACIÓN FINAL</span>
+            <strong id="final-score">000000</strong>
+            <span class="record-badge" id="record-badge" hidden>★ ¡NUEVO RÉCORD!</span>
+          </div>
+
+          <div class="result-grid">
+            <div class="result"><span>TIEMPO</span><strong id="final-time">00:00</strong></div>
+            <div class="result"><span>DIFICULTAD</span><strong id="final-level">NIVEL 01</strong><small id="final-level-name">CALIBRACIÓN</small></div>
+            <div class="result"><span>PIEZAS</span><strong id="final-pieces">0</strong></div>
+            <div class="result"><span>RÉCORD</span><strong id="final-best">000000</strong></div>
+          </div>
+
+          <div class="overlay__actions">
+            <button class="btn btn--primary" id="btn-restart" type="button"><span class="btn__play" aria-hidden="true">↻</span><span>JUGAR DE NUEVO</span></button>
+            <button class="btn btn--ghost" id="btn-home" type="button">VOLVER AL INICIO</button>
+          </div>
+          <p class="overlay__hint">Pulsa <kbd>ENTER</kbd> para reiniciar</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PIE: CONTROLES ===================== -->
+    <footer class="controls-bar" aria-label="Controles">
+      <div class="key-hints" aria-hidden="true">
+        <span class="hint"><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> MOVER</span>
+        <span class="hint"><kbd>W</kbd> / <kbd>ESPACIO</kbd> SALTAR</span>
+        <span class="hint"><kbd>E</kbd> EMPUJAR</span>
+        <span class="hint"><kbd>P</kbd> / <kbd>ESC</kbd> PAUSA</span>
+      </div>
+      <div class="touch-controls" id="touch-controls" aria-label="Controles táctiles">
+        <button class="touch-btn touch-btn--dir" type="button" data-input="left" aria-label="Mover a la izquierda" tabindex="-1">◀</button>
+        <button class="touch-btn touch-btn--dir" type="button" data-input="right" aria-label="Mover a la derecha" tabindex="-1">▶</button>
+        <span class="touch-spacer" aria-hidden="true"></span>
+        <button class="touch-btn touch-btn--push" type="button" data-input="push" aria-label="Empujar bloque" tabindex="-1">EMPUJAR</button>
+        <button class="touch-btn touch-btn--jump" type="button" data-input="jump" aria-label="Saltar" tabindex="-1">SALTAR</button>
+      </div>
+      <span class="controls-tag">BLOCKFALL · V1.0</span>
+    </footer>
+  </main>
+
+  <noscript>
+    <p class="noscript">BLOCKFALL necesita JavaScript activado para funcionar.</p>
+  </noscript>
+</body>
+</html>
